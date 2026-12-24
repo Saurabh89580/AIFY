@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
-import z from "zod";
+import type z from "zod";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -31,26 +31,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { httpRequestSchema } from "../../lib/schemas";
 
-const formSchema = z.object({
-  variableName: z
-    .string()
-    .min(1, { message: "Variable name is required" })
-    .regex(/^[A-Za-z_$][A-Za-z0-9_$]*$/, {
-      message:
-        "Variable name must start with a letter or underscore and contain only letters, numbers, and underscores",
-    }),
-  endpoint: z.string().min(1, { message: "Endpoint is required" }),
-  method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]),
-  body: z.string().optional(),
-});
-
-export type HttpRequestFormValues = z.infer<typeof formSchema>;
+export type HttpRequestFormValues = z.infer<typeof httpRequestSchema>;
 
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (value: z.infer<typeof formSchema>) => void;
+  onSubmit: (value: z.infer<typeof httpRequestSchema>) => void;
   defaultValues?: Partial<HttpRequestFormValues>;
 }
 
@@ -60,8 +48,8 @@ export const HttpRequestDialog = ({
   onSubmit,
   defaultValues = {},
 }: Props) => {
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+  const form = useForm<z.infer<typeof httpRequestSchema>>({
+    resolver: zodResolver(httpRequestSchema),
     defaultValues: {
       variableName: defaultValues.variableName || "",
       endpoint: defaultValues.endpoint || "",
@@ -82,17 +70,17 @@ export const HttpRequestDialog = ({
     }
   }, [open, defaultValues, form]);
 
-  const watchVariableName = form.watch("variableName") || "myApiCall ";
+  const watchVariableName = form.watch("variableName") || "myApiCall";
   const watchMethod = form.watch("method");
   const showBodyField = ["POST", "PUT", "PATCH"].includes(watchMethod);
-  const handleSubmit = (values: z.infer<typeof formSchema>) => {
+  const handleSubmit = (values: z.infer<typeof httpRequestSchema>) => {
     onSubmit(values);
     onOpenChange(false);
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="max-h-[90svh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>HTTP Request</DialogTitle>
           <DialogDescription>
@@ -114,7 +102,7 @@ export const HttpRequestDialog = ({
                     <Input placeholder="myApiCall" {...field} />
                   </FormControl>
                   <FormDescription>
-                    Use this name to reference the result in other nodes:{""}
+                    Use this name to reference the result in other nodes:{" "}
                     {`{{${watchVariableName}.httpResponse.data}}`}
                   </FormDescription>
                   <FormMessage />
@@ -127,10 +115,7 @@ export const HttpRequestDialog = ({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Method</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
+                  <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger className="w-full">
                         <SelectValue placeholder="Select method" />
@@ -145,7 +130,7 @@ export const HttpRequestDialog = ({
                     </SelectContent>
                   </Select>
                   <FormDescription>
-                    The Http method to use for this request
+                    The HTTP method to use for this request.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -159,13 +144,13 @@ export const HttpRequestDialog = ({
                   <FormLabel>Endpoint URL</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="https://api.example.com/users/{{httpResponse.data.id}}"
+                      placeholder="https://api.example.com/users/{{user.httpResponse.data.id}}"
                       {...field}
                     />
                   </FormControl>
                   <FormDescription>
-                    Stattic URL or use {"{{variables}}"} for simple values or{" "}
-                    {"{{json.variable}}"} to stringify JSON responses.
+                    A fixed URL, or use {"{{variables}}"} for simple values or{" "}
+                    {"{{json variable}}"} to stringify JSON responses.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -180,15 +165,16 @@ export const HttpRequestDialog = ({
                     <FormLabel>Request Body</FormLabel>
                     <FormControl>
                       <Textarea
-                        placeholder="https://api.example.com/users/{{httpResponse.data.id}}"
+                        placeholder={
+                          '{ "name": {{json googleForm.responses}} }'
+                        }
                         className="min-h-[120px] font-mono text-sm"
                         {...field}
                       />
                     </FormControl>
                     <FormDescription>
-                      JSON with template variables.use {"{{variables}}"} for
-                      simple values or {"{{json.variable}}"} to stringify
-                      objects.
+                      JSON. Use {"{{variables}}"} for simple values or{" "}
+                      {"{{json variable}}"} to stringify objects.
                     </FormDescription>
                     <FormMessage />
                   </FormItem>

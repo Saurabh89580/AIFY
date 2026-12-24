@@ -1,73 +1,33 @@
 "use client";
-import { type Node, type NodeProps, useReactFlow } from "@xyflow/react";
-import { GlobeIcon } from "lucide-react";
+
+import type { Node, NodeProps } from "@xyflow/react";
 import { memo, useState } from "react";
-import { HTTP_REQUEST_CHANNEL_NAME } from "@/inngest/channels/http-request";
-import { useNodeStatus } from "../../hooks/use-node-status";
+import { useUpdateNodeData } from "@/features/editor/hooks/use-update-node-data";
 import { BaseExecutionNode } from "../base-execution-node";
-import { fetchHttpRequestRealtimeToken } from "./action";
 import { HttpRequestDialog, type HttpRequestFormValues } from "./dialog";
 
-type HttpRequestNodeData = {
-  variableName?: string;
-  endpoint?: string;
-  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-  body?: string;
-};
+type HttpRequestNodeProps = NodeProps<Node<Partial<HttpRequestFormValues>>>;
 
-type HttpRequestNodeType = Node<HttpRequestNodeData>;
-
-export const HttpRequestNode = memo((props: NodeProps<HttpRequestNodeType>) => {
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const { setNodes } = useReactFlow();
-
-  const nodeStatus = useNodeStatus({
-    nodeId: props.id,
-    channel: HTTP_REQUEST_CHANNEL_NAME,
-    topic: "status",
-    refreshToken: fetchHttpRequestRealtimeToken,
-  });
-  const handleOpenSettings = () => setDialogOpen(true);
-
-  const handleSubmit = (value: HttpRequestFormValues) => {
-    setNodes((nodes) =>
-      nodes.map((node) => {
-        if (node.id === props.id) {
-          return {
-            ...node,
-            data: {
-              ...node.data,
-              ...value,
-            },
-          };
-        }
-        return node;
-      }),
-    );
-  };
-
-  const nodeData = props.data;
-  const description = nodeData?.endpoint
-    ? `${nodeData.method || "GET"}: ${nodeData.endpoint}`
-    : "Not configured";
+export const HttpRequestNode = memo((props: HttpRequestNodeProps) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const updateData = useUpdateNodeData(props.id);
 
   return (
     <>
       <HttpRequestDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        onSubmit={handleSubmit}
-        defaultValues={nodeData}
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        onSubmit={updateData}
+        defaultValues={props.data}
       />
       <BaseExecutionNode
         {...props}
-        id={props.id}
-        icon={GlobeIcon}
-        name="HTTP Request"
-        status={nodeStatus}
-        description={description}
-        onSettings={handleOpenSettings}
-        onDoubleClick={handleOpenSettings}
+        description={
+          props.data.endpoint
+            ? `${props.data.method ?? "GET"} ${props.data.endpoint}`
+            : "Not configured"
+        }
+        onSettings={() => setIsOpen(true)}
       />
     </>
   );

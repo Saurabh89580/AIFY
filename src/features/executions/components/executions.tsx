@@ -1,12 +1,6 @@
 "use client";
 import { formatDistanceToNow } from "date-fns";
 import {
-  CheckCircle2Icon,
-  ClockIcon,
-  Loader2Icon,
-  XCircleIcon,
-} from "lucide-react";
-import {
   EmptyView,
   EntityContainer,
   EntityHeader,
@@ -16,10 +10,11 @@ import {
   ErrorView,
   LoadingView,
 } from "@/components/entity-components";
-import { ExecutionStatus } from "@/generated/prisma";
 import type { Execution } from "@/generated/prisma/client";
 import { useSuspenseExecutions } from "../hooks/use-executions";
 import { useExecutionsParams } from "../hooks/use-executions-params";
+import { formatDuration } from "../lib/format-duration";
+import { ExecutionStatusIcon, formatStatus } from "./execution-status";
 
 export const ExecutionsList = () => {
   const executions = useSuspenseExecutions();
@@ -38,7 +33,7 @@ export const ExecutionsHeader = () => {
   return (
     <EntityHeader
       title="Executions"
-      description="create and manage your executions"
+      description="Every run of your workflows, newest first."
     />
   );
 };
@@ -83,27 +78,10 @@ export const ExecutionsError = () => {
 export const ExecutionsEmpty = () => {
   return (
     <EmptyView
-      message="You haven't created any executions yet. 
-        Get started by running your first workflow."
+      message="Nothing has run yet. 
+        Open a workflow and execute it to see the run here."
     />
   );
-};
-
-const getStatusIcon = (status: ExecutionStatus) => {
-  switch (status) {
-    case ExecutionStatus.SUCCESS:
-      return <CheckCircle2Icon className="size-5 text-green-500" />;
-    case ExecutionStatus.FAILED:
-      return <XCircleIcon className="size-5 text-red-500" />;
-    case ExecutionStatus.RUNNING:
-      return <Loader2Icon className="size-5 text-blue-500 animate-spin" />;
-    default:
-      return <ClockIcon className="size-5 text-gray-500" />;
-  }
-};
-
-const formatStatus = (status: ExecutionStatus) => {
-  return status.charAt(0) + status.slice(1).toLowerCase();
 };
 
 export const ExecutionItem = ({
@@ -116,18 +94,13 @@ export const ExecutionItem = ({
     };
   };
 }) => {
-  const duration = data.finishedAt
-    ? Math.round(
-        (new Date(data.finishedAt).getTime() -
-          new Date(data.startedAt).getTime()) /
-          1000,
-      ) + " seconds"
-    : null;
+  const duration =
+    data.finishedAt && formatDuration(data.startedAt, data.finishedAt);
   const subtitle = (
     <>
       {data.workflow.name} &bull; Started{" "}
       {formatDistanceToNow(data.startedAt, { addSuffix: true })}
-      {duration !== null && <> &bull; Took {duration}</>}
+      {duration && <> &bull; Took {duration}</>}
     </>
   );
   return (
@@ -137,7 +110,7 @@ export const ExecutionItem = ({
       subtitle={subtitle}
       image={
         <div className="size-8 flex items-center justify-center">
-          {getStatusIcon(data.status)}
+          <ExecutionStatusIcon status={data.status} />
         </div>
       }
     />

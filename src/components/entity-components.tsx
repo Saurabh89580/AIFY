@@ -1,4 +1,5 @@
-import { is } from "date-fns/locale";
+"use client";
+
 import {
   AlertTriangleIcon,
   Loader2Icon,
@@ -8,17 +9,12 @@ import {
   SearchIcon,
   TrashIcon,
 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import type React from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "./ui/card";
+import { Card, CardContent, CardDescription, CardTitle } from "./ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -204,17 +200,17 @@ interface EmptyViewProps extends StateViewProps {
 
 export const EmptyView = ({ message, onNew }: EmptyViewProps) => {
   return (
-    <Empty className="border border-dashed bg-white">
+    <Empty className="border border-dashed bg-card">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <PackageOpenIcon className="" />
         </EmptyMedia>
       </EmptyHeader>
-      <EmptyTitle>No items</EmptyTitle>
+      <EmptyTitle>Nothing here yet</EmptyTitle>
       {!!message && <EmptyDescription>{message}</EmptyDescription>}
       {!!onNew && (
         <EmptyContent>
-          <Button onClick={onNew}>Add item</Button>
+          <Button onClick={onNew}>Create one</Button>
         </EmptyContent>
       )}
     </Empty>
@@ -244,12 +240,24 @@ export const EntityList = <T,>({
     );
   }
   return (
-    <div className={cn("flex flex-col gap-y-4", className)}>
-      {items.map((item, index) => (
-        <div key={getKey ? getKey(item, index) : index}>
-          {renderItem(item, index)}
-        </div>
-      ))}
+    <div className={cn("flex flex-col gap-y-3", className)}>
+      <AnimatePresence mode="popLayout">
+        {items.map((item, index) => (
+          <motion.div
+            key={getKey ? getKey(item, index) : index}
+            layout="position"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{
+              opacity: 1,
+              y: 0,
+              transition: { delay: Math.min(index, 8) * 0.04 },
+            }}
+            exit={{ opacity: 0, x: -24 }}
+          >
+            {renderItem(item, index)}
+          </motion.div>
+        ))}
+      </AnimatePresence>
     </div>
   );
 };
@@ -289,7 +297,7 @@ export const EntityItem = ({
     <Link href={href} prefetch>
       <Card
         className={cn(
-          "p-4 shadow-none hover:shadow cursor-pointer",
+          "p-4 shadow-none transition-colors hover:border-primary/40 cursor-pointer",
           isRemoving && "opacity-50 cursor-not-allowed",
           className,
         )}

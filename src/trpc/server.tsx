@@ -19,6 +19,7 @@ export const trpc = createTRPCOptionsProxy({
 
 export const caller = appRouter.createCaller(createTRPCContext);
 
+// biome-ignore-start lint/suspicious/noExplicitAny: the tRPC docs type this helper this way
 export function prefetch<T extends ReturnType<TRPCQueryOptions<any>>>(
   queryOptions: T,
 ) {
@@ -29,6 +30,7 @@ export function prefetch<T extends ReturnType<TRPCQueryOptions<any>>>(
     void queryClient.prefetchQuery(queryOptions);
   }
 }
+// biome-ignore-end lint/suspicious/noExplicitAny: the tRPC docs type this helper this way
 
 export function HydrateClient(props: { children: React.ReactNode }) {
   const queryClient = getQueryClient();

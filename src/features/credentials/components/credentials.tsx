@@ -22,7 +22,7 @@ import {
   useSuspenseCredentials,
 } from "../hooks/use-credentials";
 
-export const CredentilasSearch = () => {
+export const CredentialsSearch = () => {
   const [params, setParams] = useCredentialsParams();
   const { searchValue, onSearchChange } = useEntitySearch({
     params,
@@ -54,7 +54,7 @@ export const CredentialsHeader = ({ disabled }: { disabled?: boolean }) => {
   return (
     <EntityHeader
       title="Credentials"
-      description="create and manage your credentials"
+      description="API keys and signing secrets your workflows use."
       newButtonHref="/credentials/new"
       newButtonLabel="New credential"
       disabled={disabled}
@@ -63,14 +63,14 @@ export const CredentialsHeader = ({ disabled }: { disabled?: boolean }) => {
 };
 
 export const CredentialsPagination = () => {
-  const credentialss = useSuspenseCredentials();
+  const credentials = useSuspenseCredentials();
   const [params, setParams] = useCredentialsParams();
 
   return (
     <EntityPagination
-      disabled={credentialss.isFetching}
-      totalPages={credentialss.data.totalPages}
-      page={credentialss.data.page}
+      disabled={credentials.isFetching}
+      totalPages={credentials.data.totalPages}
+      page={credentials.data.page}
       onPageChange={(page) => setParams({ ...params, page })}
     />
   );
@@ -84,7 +84,7 @@ export const CredentialsContainer = ({
   return (
     <EntityContainer
       header={<CredentialsHeader />}
-      search={<CredentilasSearch />}
+      search={<CredentialsSearch />}
       pagination={<CredentialsPagination />}
     >
       {children}
@@ -120,9 +120,14 @@ const credentialLogos: Record<CredentialType, string> = {
   [CredentialType.OPENAI]: "/logos/openai.svg",
   [CredentialType.ANTHROPIC]: "/logos/anthropic.svg",
   [CredentialType.GEMINI]: "/logos/gemini.svg",
+  [CredentialType.STRIPE_WEBHOOK]: "/logos/stripe.svg",
 };
 
-export const CredentialItem = ({ data }: { data: Credential }) => {
+export const CredentialItem = ({
+  data,
+}: {
+  data: Omit<Credential, "value">;
+}) => {
   const removeCredential = useRemoveCredential();
 
   const handleRemove = () => {

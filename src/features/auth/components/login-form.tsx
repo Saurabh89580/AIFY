@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -27,15 +26,20 @@ import {
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
+import { SocialButtons, type SocialProviders } from "./social-buttons";
 
 const loginSchema = z.object({
   email: z.email("Invalid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  password: z.string().min(1, "Enter your password"),
 });
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
-export function LoginForm() {
+export function LoginForm({
+  socialProviders,
+}: {
+  socialProviders: SocialProviders;
+}) {
   const [mounted, setMounted] = useState(false);
   const router = useRouter();
   const form = useForm<LoginFormValues>({
@@ -53,51 +57,19 @@ export function LoginForm() {
 
   if (!mounted) return null;
 
-  const signInGithub = async () => {
-    await authClient.signIn.social(
-      {
-        provider: "github",
-      },
-      {
-        onSuccess: () => {
-          router.push("/");
-        },
-        onError: (error) => {
-          toast.error("Something went wrong");
-        },
-      },
-    );
-  };
-
-  const signInGoogle = async () => {
-    await authClient.signIn.social(
-      {
-        provider: "google",
-      },
-      {
-        onSuccess: () => {
-          router.push("/");
-        },
-        onError: (error) => {
-          toast.error("Something went wrong");
-        },
-      },
-    );
-  };
-
   const onSubmit = async (values: LoginFormValues) => {
     await authClient.signIn.email(
       {
         email: values.email,
         password: values.password,
-        callbackURL: "/",
+        callbackURL: "/workflows",
       },
       {
         onSuccess: () => {
-          router.push("/");
+          router.push("/workflows");
         },
         onError: (error) => {
-          toast.error("Something went wrong");
+          toast.error(error.error.message || "Something went wrong");
         },
       },
     );
@@ -109,46 +81,18 @@ export function LoginForm() {
       <Card>
         <CardHeader className="text-center">
           <CardTitle>
-            <h1 className={cn("text-2xl font-semibold", "mb-4")}>Login</h1>
+            <h1 className={cn("text-2xl font-semibold", "mb-4")}>Log in</h1>
           </CardTitle>
-          <CardDescription>Login to your account</CardDescription>
+          <CardDescription>Welcome back</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               <div className="grid gap-6">
-                <div className="flex flex-col gap-4">
-                  <Button
-                    onClick={signInGithub}
-                    variant="outline"
-                    className="w-full"
-                    type="button"
-                    disabled={isPending}
-                  >
-                    <Image
-                      src="/logos/github.svg"
-                      alt="GitHub logo"
-                      width={20}
-                      height={20}
-                    />
-                    continue with github
-                  </Button>
-                  <Button
-                    onClick={signInGoogle}
-                    variant="outline"
-                    className="w-full"
-                    type="button"
-                    disabled={isPending}
-                  >
-                    <Image
-                      src="/logos/google.svg"
-                      alt="Google logo"
-                      width={20}
-                      height={20}
-                    />
-                    continue with google
-                  </Button>
-                </div>
+                <SocialButtons
+                  providers={socialProviders}
+                  disabled={isPending}
+                />
                 <div className="grid gap-6">
                   <FormField
                     control={form.control}
@@ -185,14 +129,14 @@ export function LoginForm() {
                     )}
                   />
                   <Button type="submit" disabled={isPending}>
-                    Login
+                    Log in
                   </Button>
                 </div>
                 <div className="text-center text-sm">
                   Don't have an account?
                   <Link
                     href="/signup"
-                    className="text-blue-600 hover:underline m-1"
+                    className="text-primary underline-offset-4 hover:underline m-1"
                   >
                     Sign up
                   </Link>

@@ -1,293 +1,130 @@
-<div align="center">
-
 # AIFY
 
-### AI-powered workflows, beautifully crafted.
+A visual workflow builder. Connect triggers, AI models and apps on a canvas, run
+the workflow in the background, and see what every node did.
 
-[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Next.js](https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
-[![tRPC](https://img.shields.io/badge/tRPC-398CCB?style=for-the-badge&logo=trpc&logoColor=white)](https://trpc.io/)
-[![Prisma](https://img.shields.io/badge/Prisma-2D3748?style=for-the-badge&logo=prisma&logoColor=white)](https://www.prisma.io/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-336791?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+**[Live demo](https://aify-seven.vercel.app)**
 
-**[Live Demo](https://aify-seven.vercel.app)**
+![A workflow on the AIFY canvas, with an If node that splits into a true and a false path](docs/editor.png)
 
-</div>
+## What it does
 
----
+- **Canvas editor.** Add nodes, connect them, and see each one light up while it
+  runs. Connections that would create a loop are refused.
+- **Triggers.** Run a workflow by hand, from a Google Form, or from a Stripe
+  event.
+- **Actions.** HTTP requests, OpenAI, Anthropic, Gemini, Discord and Slack.
+- **Branching.** An If node continues on its true or its false output, and the
+  other path is skipped.
+- **Variables.** Every node can use the output of earlier ones, for example
+  `{{order.httpResponse.data.total}}`, or `{{json order}}` for a whole object.
+- **Run history.** Each run lists its nodes with their status, duration, number
+  of attempts, output and error.
 
-## Table of Contents
-
-- [Overview](#overview)
-- [Architecture](#architecture)
-- [Features](#features)
-- [Tech Stack](#tech-stack)
-- [Getting Started](#getting-started)
-- [Environment Variables](#environment-variables)
-- [Project Structure](#project-structure)
-- [Contributing](#contributing)
-- [License](#license)
-
----
-
-## Overview
-
-**AIFY** is a full-stack AI platform that enables users to build, visualize, and run intelligent workflows. Powered by modern AI SDKs and a robust backend, AIFY brings together a seamless UI experience with background job processing, secure authentication, and integrated payments — all in one place.
-
----
-
-## Architecture
-
-The diagram below illustrates the end-to-end flow of the AIFY platform — from authentication through workflow execution, background processing, and data persistence.
+## How a run works
 
 ```mermaid
-flowchart TD
-    User([User])
-    User --> Auth
-
-    Auth["BetterAuth\nSign-in / session management"]
-    Auth --> App
-
-    App["Next.js App\nApp Router + React UI"]
-    App --> Flow
-    App --> TRPC
-    App -. monitoring .-> Sentry
-
-    Flow["React Flow\nWorkflow canvas"]
-    TRPC["tRPC API\nType-safe procedures"]
-
-    Flow --> AI
-    TRPC --> AI
-
-    AI["AI SDK\nMulti-model AI execution"]
-    AI --> Inngest
-
-    Inngest["Inngest\nBackground job queue"]
-    Inngest --> Prisma
-    Inngest --> Polar
-
-    Prisma["Prisma ORM\nDatabase access layer"]
-    Prisma --> Neon
-
-    Neon[("Neon\nPostgreSQL")]
-
-    Polar["Polar\nPayments & subscriptions"]
-
-    Sentry["Sentry\nError monitoring"]
-
-    style AI fill:#BA7517,color:#fff,stroke:#854F0B
-    style Inngest fill:#993C1D,color:#fff,stroke:#712B13
-    style Auth fill:#534AB7,color:#fff,stroke:#3C3489
-    style Polar fill:#534AB7,color:#fff,stroke:#3C3489
-    style Flow fill:#0F6E56,color:#fff,stroke:#085041
-    style Prisma fill:#0F6E56,color:#fff,stroke:#085041
-    style TRPC fill:#185FA5,color:#fff,stroke:#0C447C
-    style Neon fill:#185FA5,color:#fff,stroke:#0C447C
-    style Sentry fill:#5F5E5A,color:#fff,stroke:#444441
+flowchart LR
+    Trigger["Manual run or webhook"] -->|event| Inngest
+    Inngest --> Plan["Plan: sort the nodes the trigger leads to"]
+    Plan --> Node["Run one node as one step"]
+    Node -->|next live node| Node
+    Node --> DB[("PostgreSQL: run history")]
+    Node -->|status| Canvas["Canvas in the browser"]
 ```
 
----
+1. A trigger sends an event to [Inngest](https://www.inngest.com/), so the
+   request returns right away and the work happens in the background.
+2. [`graph.ts`](src/features/executions/engine/graph.ts) takes the nodes that
+   the trigger leads to and sorts them topologically (Kahn's algorithm).
+3. [`run-plan.ts`](src/features/executions/engine/run-plan.ts) walks through
+   them. A node runs when at least one connection into it is live, which is what
+   makes branches, and paths that join again, work.
+4. Each node is its own Inngest step. In production a failed step is retried up
+   to three times, and the nodes before it don't run again. Errors that a retry
+   can't fix, such as a 404 or a missing setting, fail at once.
 
-## Features
+The engine doesn't depend on Inngest, the database or React. That keeps it
+testable, and lets the demo on the landing page run on the real engine.
 
-- **AI Workflow Builder** — Visual drag-and-drop canvas powered by React Flow to design AI agent pipelines
-- **Background Processing** — Long-running AI tasks handled gracefully via Inngest job queues
-- **Authentication** — Secure, production-ready login and session management with BetterAuth
-- **Payments & Subscriptions** — Monetize your workflows with Polar-powered billing
-- **Multi-model AI Support** — Integrate multiple AI providers through the AI SDK
-- **Beautiful UI** — Clean, accessible components with shadcn/ui and Tailwind CSS
-- **End-to-End Type Safety** — Full-stack type safety from database to frontend using tRPC
-- **Scalable Database** — PostgreSQL on Neon's serverless infrastructure with Prisma ORM
-- **Error Monitoring** — Production-grade error tracking and observability with Sentry
+## Security
 
----
+- **Credentials** are encrypted (AES-256-GCM) and never sent back to the
+  browser.
+- **Stripe webhooks** must carry a valid signature that is at most five minutes
+  old. An event that Stripe delivers twice runs the workflow once.
+- **Google Form webhooks** need a token derived from the workflow with
+  HMAC-SHA256.
+- **HTTP requests** can't reach private network addresses (SSRF). The check
+  runs when the socket opens, so redirects and DNS tricks don't get around it.
+  Responses are limited to 1 MB and 30 seconds.
+- **Live statuses** go to a channel per workflow that only its owner can
+  subscribe to.
 
-## Tech Stack
+## Built with
 
-| Layer | Technology |
-|---|---|
-| Framework | [Next.js](https://nextjs.org/) |
-| Language | [TypeScript](https://www.typescriptlang.org/) |
-| API Layer | [tRPC](https://trpc.io/) |
-| Database ORM | [Prisma ORM](https://www.prisma.io/) |
-| Database | [PostgreSQL](https://www.postgresql.org/) on [Neon](https://neon.tech/) |
-| Background Jobs | [Inngest](https://www.inngest.com/) |
-| UI Components | [shadcn/ui](https://ui.shadcn.com/) |
-| Styling | [Tailwind CSS](https://tailwindcss.com/) |
-| Icons | [Lucide React](https://lucide.dev/) |
-| Workflow Canvas | [React Flow](https://reactflow.dev/) |
-| AI SDKs | [Vercel AI SDK](https://sdk.vercel.ai/) |
-| Payments | [Polar](https://polar.sh/) |
-| Authentication | [BetterAuth](https://www.better-auth.com/) |
-| Linting / Formatting | [Biome](https://biomejs.dev/) |
-| Monitoring | [Sentry](https://sentry.io/) |
+Next.js 15, React 19, TypeScript, tRPC, Prisma, PostgreSQL, Inngest, Better Auth,
+React Flow, Motion, Tailwind CSS and shadcn/ui, the Vercel AI SDK, Vitest and
+Biome. Sentry reports errors, and Polar provides optional billing.
 
----
+## Run it locally
 
-## Getting Started
-
-### Prerequisites
-
-Make sure you have the following installed:
-
-- [Node.js](https://nodejs.org/) v18 or higher
-- npm, [pnpm](https://pnpm.io/), or [yarn](https://yarnpkg.com/)
-- A [Neon](https://neon.tech/) account for the database
-- A [Polar](https://polar.sh/) account for payments
-- A [BetterAuth](https://www.better-auth.com/) setup
-- An [Inngest](https://www.inngest.com/) account for background jobs
-
-### Installation
-
-1. Clone the repository
+You need Node.js 20.19 or newer, and Docker for the database (or any PostgreSQL).
 
 ```bash
 git clone https://github.com/Saurabh89580/AIFY.git
 cd AIFY
-```
-
-2. Install dependencies
-
-```bash
 npm install
-```
-
-3. Set up environment variables
-
-```bash
-cp .env.example .env
-```
-
-4. Push the database schema
-
-```bash
-npx prisma db push
-```
-
-5. Run the development server
-
-```bash
+cp .env.example .env        # then fill in BETTER_AUTH_SECRET and ENCRYPTION_KEY
+docker compose up -d
+npx prisma migrate deploy
 npm run dev
 ```
 
-The app will be running at [http://localhost:3000](http://localhost:3000).
-
-6. Start the Inngest dev server (in a separate terminal)
+In a second terminal, start the Inngest dev server:
 
 ```bash
-npx inngest-cli@latest dev
+npm run dev:inngest
 ```
 
----
+Open [localhost:3000](http://localhost:3000). Inngest's own dashboard is on
+[localhost:8288](http://localhost:8288). Every setting is explained in
+[.env.example](.env.example).
 
-## Environment Variables
+| Command | What it does |
+| --- | --- |
+| `npm test` | Unit tests |
+| `npm run lint` | Lint and formatting check |
+| `npm run typecheck` | Type check |
+| `npm run build` | Production build |
 
-Create a `.env` file in the root of the project with the following variables:
-
-```env
-# Database (Neon PostgreSQL)
-DATABASE_URL="postgresql://..."
-
-# BetterAuth
-BETTER_AUTH_SECRET="your-secret"
-BETTER_AUTH_URL="http://localhost:3000"
-
-# Polar (Payments)
-POLAR_ACCESS_TOKEN="your-polar-access-token"
-POLAR_WEBHOOK_SECRET="your-polar-webhook-secret"
-
-# Inngest
-INNGEST_EVENT_KEY="your-inngest-event-key"
-INNGEST_SIGNING_KEY="your-inngest-signing-key"
-
-# AI Providers
-OPENAI_API_KEY="sk-..."
-ANTHROPIC_API_KEY="sk-ant-..."
-
-# Sentry
-SENTRY_DSN="your-sentry-dsn"
-SENTRY_AUTH_TOKEN="your-sentry-auth-token"
-```
-
-> Never commit your `.env` file. It is already listed in `.gitignore`.
-
----
-
-## Project Structure
+## Project structure
 
 ```
-AIFY/
-├── prisma/
-│   └── schema.prisma             # Database schema and models
-│
-├── public/                       # Static assets (images, icons, fonts)
-│
-├── src/
-│   ├── app/                      # Next.js App Router
-│   │   ├── (auth)/               # Auth routes (sign-in, sign-up)
-│   │   ├── (dashboard)/          # Protected app routes
-│   │   │   ├── workflows/        # Workflow builder pages
-│   │   │   └── settings/         # User and billing settings
-│   │   └── api/                  # API route handlers
-│   │       ├── trpc/             # tRPC HTTP handler
-│   │       ├── inngest/          # Inngest webhook endpoint
-│   │       ├── auth/             # BetterAuth endpoints
-│   │       └── webhooks/         # Polar payment webhooks
-│   │
-│   ├── components/               # Reusable React components
-│   │   ├── ui/                   # shadcn/ui base components
-│   │   ├── flow/                 # React Flow canvas and custom nodes
-│   │   └── shared/               # Shared layout and common components
-│   │
-│   ├── server/                   # Server-side logic
-│   │   ├── routers/              # tRPC routers (procedure definitions)
-│   │   ├── inngest/              # Inngest background functions
-│   │   └── db.ts                 # Prisma client instance
-│   │
-│   ├── trpc/                     # tRPC client and provider setup
-│   │
-│   ├── lib/                      # Utility functions and shared helpers
-│   │
-│   └── styles/
-│       └── globals.css           # Global CSS and Tailwind base styles
-│
-├── .gitignore
-├── biome.json                    # Biome linter and formatter config
-├── components.json               # shadcn/ui component config
-├── next.config.ts                # Next.js configuration
-├── package.json
-├── postcss.config.mjs            # PostCSS config for Tailwind
-├── sentry.edge.config.ts         # Sentry config for Edge runtime
-├── sentry.server.config.ts       # Sentry config for Node.js runtime
-├── tsconfig.json                 # TypeScript configuration
-└── README.md
+prisma/                  Database schema and migrations
+src/app/                 Pages, and the tRPC, auth, Inngest and webhook routes
+src/features/
+  executions/engine/     Graph sorting, branching, templates, conditions
+  executions/components/ One folder per action node, and the run history
+  triggers/              Trigger nodes
+  editor/                Canvas
+  workflows/             Workflow list, saving and validation
+  credentials/           Encrypted API keys and signing secrets
+  landing/               Landing page
+src/inngest/             The background function that executes workflows
+src/lib/                 Auth, encryption, webhook checks, safe HTTP requests
+tests/                   Unit tests
 ```
 
----
+To add a node: add its type to `prisma/schema.prisma`, describe it in
+`node-catalog.ts`, then write its executor, dialog and canvas node. TypeScript
+points out every place that is still missing.
 
-## Contributing
+## Deploy
 
-Contributions are welcome. To get started:
-
-1. Fork the repository
-2. Create a new branch (`git checkout -b feature/your-feature`)
-3. Commit your changes (`git commit -m 'feat: add your feature'`)
-4. Push to your branch (`git push origin feature/your-feature`)
-5. Open a Pull Request
-
-Please follow the existing code style enforced by Biome and ensure all TypeScript types are correct before submitting.
-
----
+Set the variables from `.env.example`, connect the app to Inngest, and run
+`npx prisma migrate deploy` before a release that changes the schema.
 
 ## License
 
-This project is licensed under the [MIT License](./LICENSE).
-
----
-
-<div align="center">
-
-Built with the modern web stack.
-
-</div>
+[MIT](LICENSE)

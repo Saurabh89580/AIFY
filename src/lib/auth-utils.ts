@@ -17,7 +17,7 @@ export const requireUnauth = async () => {
     headers: await headers(),
   });
   if (session?.user) {
-    redirect("/");
+    redirect("/workflows");
   }
   return session;
 };

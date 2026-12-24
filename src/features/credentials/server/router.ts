@@ -1,17 +1,15 @@
-import { generateSlug } from "random-word-slugs";
 import z from "zod";
 import { PAGINATION } from "@/configs/constants";
 import { CredentialType } from "@/generated/prisma";
 import prisma from "@/lib/db";
 import { encrypt } from "@/lib/encryption";
-import {
-  createTRPCRouter,
-  premiumProcedure,
-  protectedProcedure,
-} from "@/trpc/init";
+import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
+
+/** Secrets never leave the server, not even encrypted. */
+const omit = { value: true } as const;
 
 export const credentialsRouter = createTRPCRouter({
-  create: premiumProcedure
+  create: protectedProcedure
     .input(
       z.object({
         name: z.string().min(1, "Name is required"),
@@ -23,6 +21,7 @@ export const credentialsRouter = createTRPCRouter({
       const { name, type, value } = input;
 
       return prisma.credential.create({
+        omit,
         data: {
           name,
           userId: ctx.auth.user.id,
@@ -35,6 +34,7 @@ export const credentialsRouter = createTRPCRouter({
     .input(z.object({ id: z.string() }))
     .mutation(({ ctx, input }) => {
       return prisma.credential.delete({
+        omit,
         where: {
           id: input.id,
           userId: ctx.auth.user.id,
@@ -47,13 +47,15 @@ export const credentialsRouter = createTRPCRouter({
         id: z.string(),
         name: z.string().min(1, "Name is required"),
         type: z.enum(CredentialType),
-        value: z.string().min(1, "Value is required"),
+        /** Left out to keep the saved value. */
+        value: z.string().min(1).optional(),
       }),
     )
     .mutation(({ ctx, input }) => {
       const { id, name, type, value } = input;
 
       return prisma.credential.update({
+        omit,
         where: {
           id,
           userId: ctx.auth.user.id,
@@ -61,7 +63,7 @@ export const credentialsRouter = createTRPCRouter({
         data: {
           name,
           type,
-          value: encrypt(value),
+          value: value === undefined ? undefined : encrypt(value),
         },
       });
     }),
@@ -69,6 +71,7 @@ export const credentialsRouter = createTRPCRouter({
     .input(z.object({ id: z.string() }))
     .query(({ ctx, input }) => {
       return prisma.credential.findUniqueOrThrow({
+        omit,
         where: { id: input.id, userId: ctx.auth.user.id },
       });
     }),
@@ -88,6 +91,7 @@ export const credentialsRouter = createTRPCRouter({
       const { page, pageSize, search } = input;
       const [items, totalCount] = await Promise.all([
         prisma.credential.findMany({
+          omit,
           skip: (page - 1) * pageSize,
           take: pageSize,
           where: {
@@ -134,6 +138,7 @@ export const credentialsRouter = createTRPCRouter({
     .query(({ ctx, input }) => {
       const { type } = input;
       return prisma.credential.findMany({
+        omit,
         where: {
           userId: ctx.auth.user.id,
           type,

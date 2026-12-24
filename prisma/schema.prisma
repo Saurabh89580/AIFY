@@ -91,12 +91,15 @@ model Credential {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   Node Node[]
+
+  @@index([userId])
 }
 
 enum CredentialType {
   OPENAI
   ANTHROPIC
   GEMINI
+  STRIPE_WEBHOOK
 }
 
 model Workflow {
@@ -111,12 +114,15 @@ model Workflow {
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 enum NodeType {
   INITIAL
   MANUAL_TRIGGER
   HTTP_REQUEST
+  CONDITION
   GOOGLE_FORM_TRIGGER
   STRIPE_TRIGGER
   ANTHROPIC
@@ -144,6 +150,8 @@ model Node {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([workflowId])
 }
 
 model Connection {
@@ -163,6 +171,7 @@ model Connection {
   updatedAt DateTime @updatedAt
 
   @@unique([fromNodeId, fromOutput, toNodeId, toInput])
+  @@index([workflowId])
 }
 
 enum ExecutionStatus {
@@ -186,4 +195,40 @@ model Execution {
   inngestEventId String @unique
 
   output Json?
+
+  nodeRuns NodeRun[]
+
+  @@index([workflowId, startedAt])
+}
+
+enum NodeRunStatus {
+  RUNNING
+  SUCCESS
+  FAILED
+  SKIPPED
+}
+
+/// What one node did during one execution.
+model NodeRun {
+  id          String    @id @default(cuid())
+  executionId String
+  execution   Execution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+
+  /// Not a relation: the node can be deleted while its history stays.
+  nodeId   String
+  nodeType NodeType
+  /// Place in the execution order.
+  position Int
+
+  status   NodeRunStatus @default(RUNNING)
+  attempts Int           @default(1)
+  /// The output a branching node continued on.
+  branch   String?
+  output   Json?
+  error    String?       @db.Text
+
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  @@unique([executionId, nodeId])
 }

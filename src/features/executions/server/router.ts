@@ -3,7 +3,7 @@ import { PAGINATION } from "@/configs/constants";
 import prisma from "@/lib/db";
 import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 
-export const excutionsRouter = createTRPCRouter({
+export const executionsRouter = createTRPCRouter({
   getOne: protectedProcedure
     .input(z.object({ id: z.string() }))
     .query(({ ctx, input }) => {
@@ -13,6 +13,7 @@ export const excutionsRouter = createTRPCRouter({
           workflow: {
             select: { id: true, name: true },
           },
+          nodeRuns: { orderBy: { position: "asc" } },
         },
       });
     }),

@@ -7,7 +7,7 @@ import {
 } from "@/features/executions/components/executions";
 import { prefetchExecution } from "@/features/executions/server/prefetch";
 import { requireAuth } from "@/lib/auth-utils";
-import { HydrateClient, prefetch } from "@/trpc/server";
+import { HydrateClient } from "@/trpc/server";
 
 interface CredentialsPageProps {
   params: Promise<{

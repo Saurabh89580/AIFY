@@ -15,7 +15,6 @@ export const BaseNode = forwardRef<HTMLDivElement, BaseNodeProps>(
         "relative rounded-sm border border-muted-foreground bg-card text-card-foreground hover:bg-accent",
         className,
       )}
-      tabIndex={0}
       {...props}
     >
       {props.children}

@@ -114,7 +114,8 @@ export const useExecuteWorkflow = () => {
   return useMutation(
     trpc.workflows.execute.mutationOptions({
       onSuccess: (data) => {
-        toast.success(`Workflow ${data.name} executed successfully`);
+        toast.success(`Workflow ${data.name} started`);
+        queryClient.invalidateQueries(trpc.executions.getMany.queryFilter());
       },
       onError: (error) => {
         toast.error(`Failed to execute workflow: ${error.message}`);

@@ -1,158 +1,45 @@
-import Handlebars from "handlebars";
 import { NonRetriableError } from "inngest";
-import ky, { type Options as KyOptions } from "ky";
 import type { NodeExecutor } from "@/features/executions/types";
-import { httpRequestChannel } from "@/inngest/channels/http-request";
+import { renderTemplate } from "../../engine/template";
+import { parseNodeData } from "../../lib/parse-node-data";
+import { request } from "../../lib/request";
+import { httpRequestSchema } from "../../lib/schemas";
 
-Handlebars.registerHelper("json", (context) => {
-  const jsonString = JSON.stringify(context, null, 2);
-  const safeString = new Handlebars.SafeString(jsonString);
+const METHODS_WITH_BODY = ["POST", "PUT", "PATCH"];
 
-  return safeString;
-});
+export const httpRequestExecutor: NodeExecutor = async ({ data, context }) => {
+  const settings = parseNodeData(httpRequestSchema, data);
+  const { method, variableName } = settings;
 
-type HttpRequestData = {
-  variableName?: string;
-  endpoint?: string;
-  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-  body?: string;
-};
-
-export const httpRequestExecutor: NodeExecutor<HttpRequestData> = async ({
-  data,
-  nodeId,
-  context,
-  step,
-  publish,
-}) => {
-  await publish(
-    httpRequestChannel().status({
-      nodeId,
-      status: "loading",
-    }),
-  );
-
-  if (!data.endpoint) {
-    await publish(
-      httpRequestChannel().status({
-        nodeId,
-        status: "error",
-      }),
-    );
-    throw new NonRetriableError(
-      `HTTP Request node ${nodeId} is missing an endpoint`,
-    );
+  let body: string | undefined;
+  if (METHODS_WITH_BODY.includes(method) && settings.body) {
+    body = renderTemplate(settings.body, context);
+    try {
+      JSON.parse(body);
+    } catch {
+      throw new NonRetriableError(
+        "The request body isn't valid JSON once its variables are filled in. Use {{json variable}} for text and objects, without quotes around it.",
+      );
+    }
   }
 
-  if (!data.variableName) {
-    await publish(
-      httpRequestChannel().status({
-        nodeId,
-        status: "error",
-      }),
-    );
-    throw new NonRetriableError(
-      `HTTP Request node ${nodeId} is missing a variable name`,
-    );
-  }
+  const url = renderTemplate(settings.endpoint, context);
+  const { status, statusText, contentType, text } = await request(url, {
+    method,
+    body,
+  });
+  const isJson = /[/+]json/.test(contentType) && text !== "";
 
-  if (!data.method) {
-    await publish(
-      httpRequestChannel().status({
-        nodeId,
-        status: "error",
-      }),
-    );
-    throw new NonRetriableError(
-      `HTTP Request node ${nodeId} is missing a method`,
-    );
-  }
-
-  try {
-    const result = await step.run("http-request", async () => {
-      if (!data.endpoint) {
-        await publish(
-          httpRequestChannel().status({
-            nodeId,
-            status: "error",
-          }),
-        );
-        throw new NonRetriableError(
-          `HTTP Request node ${nodeId} is missing an endpoint`,
-        );
-      }
-
-      if (!data.variableName) {
-        await publish(
-          httpRequestChannel().status({
-            nodeId,
-            status: "error",
-          }),
-        );
-        throw new NonRetriableError(
-          `HTTP Request node ${nodeId} is missing a variable name`,
-        );
-      }
-
-      if (!data.method) {
-        await publish(
-          httpRequestChannel().status({
-            nodeId,
-            status: "error",
-          }),
-        );
-        throw new NonRetriableError(
-          `HTTP Request node ${nodeId} is missing a method`,
-        );
-      }
-
-      const endpoints = Handlebars.compile(data.endpoint)(context);
-      const method = data.method;
-
-      const options: KyOptions = { method };
-
-      if (["POST", "PUT", "PATCH"].includes(method) && data.body) {
-        const resolved = Handlebars.compile(data.body || "{}")(context);
-        JSON.parse(resolved);
-        options.body = resolved;
-        options.headers = {
-          "Content-Type": "application/json",
-        };
-      }
-      const response = await ky(endpoints, options);
-      const contentType = response.headers.get("content-type");
-      const responseData = contentType?.includes("application/json")
-        ? await response.json()
-        : await response.text();
-
-      const responsePayLoad = {
-        httpRequestExecutor: {
-          status: response.status,
-          statusText: response.statusText,
-          data: responseData,
+  return {
+    output: {
+      name: variableName,
+      value: {
+        httpResponse: {
+          status,
+          statusText,
+          data: isJson ? JSON.parse(text) : text,
         },
-      };
-      return {
-        ...context,
-        [data.variableName]: responsePayLoad,
-      };
-    });
-
-    await publish(
-      httpRequestChannel().status({
-        nodeId,
-        status: "success",
-      }),
-    );
-
-    return result;
-  } catch (error) {
-    await publish(
-      httpRequestChannel().status({
-        nodeId,
-        status: "error",
-      }),
-    );
-    throw error;
-  }
+      },
+    },
+  };
 };

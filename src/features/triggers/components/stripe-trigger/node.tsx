@@ -1,35 +1,33 @@
-import type { NodeProps } from "@xyflow/react";
+"use client";
+
+import type { Node, NodeProps } from "@xyflow/react";
 import { memo, useState } from "react";
-import { useNodeStatus } from "@/features/executions/hooks/use-node-status";
-import { STRIPE_TRIGGER_CHANNEL_NAME } from "@/inngest/channels/stripe-trigger";
-import { BaseTriggerNode } from "../base-trigger-node";
-import { fetchStripeTriggerRealtimeToken } from "./action";
+import { useUpdateNodeData } from "@/features/editor/hooks/use-update-node-data";
+import { BaseExecutionNode } from "@/features/executions/components/base-execution-node";
 import { StripeTriggerDialog } from "./dialog";
 
-export const StripeTriggerNode = memo((props: NodeProps) => {
-  const [dialogOpen, setDialogOpen] = useState(false);
+type StripeTriggerNodeProps = NodeProps<Node<{ credentialId?: string }>>;
 
-  const nodeStatus = useNodeStatus({
-    nodeId: props.id,
-    channel: STRIPE_TRIGGER_CHANNEL_NAME,
-    topic: "status",
-    refreshToken: fetchStripeTriggerRealtimeToken,
-  });
+export const StripeTriggerNode = memo((props: StripeTriggerNodeProps) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const updateData = useUpdateNodeData(props.id);
+  const { credentialId } = props.data;
 
-  const handleOpenSettings = () => setDialogOpen(true);
   return (
     <>
-      <StripeTriggerDialog open={dialogOpen} onOpenChange={setDialogOpen} />
-
-      <BaseTriggerNode
+      <StripeTriggerDialog
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        credentialId={credentialId}
+        onCredentialChange={(id) => updateData({ credentialId: id })}
+      />
+      <BaseExecutionNode
         {...props}
-        icon="/logos/stripe.svg"
-        name="Stripe"
-        description="When stripe event is captured"
-        status={nodeStatus}
-        onSettings={handleOpenSettings}
-        onDoubleClick={handleOpenSettings}
+        description={credentialId ? undefined : "Needs a signing secret"}
+        onSettings={() => setIsOpen(true)}
       />
     </>
   );
 });
+
+StripeTriggerNode.displayName = "StripeTriggerNode";

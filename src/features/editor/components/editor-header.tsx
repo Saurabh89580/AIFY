@@ -1,9 +1,7 @@
 "use client";
-import { useAtomValue } from "jotai";
-import { SaveIcon, Workflow } from "lucide-react";
+import { SaveIcon } from "lucide-react";
 import Link from "next/link";
-import { use, useEffect, useRef, useState } from "react";
-import { set } from "zod";
+import { useEffect, useRef, useState } from "react";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -16,35 +14,23 @@ import { Input } from "@/components/ui/input";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import {
   useSuspenseWorkflow,
-  useUpdateWorkflow,
   useUpdateWorkflowName,
 } from "@/features/workflows/hooks/use-workflows";
-import { editorAtom } from "../store/atoms";
+import { useSaveEditor } from "../hooks/use-save-editor";
 
 export const EditorSaveButton = ({ workflowId }: { workflowId: string }) => {
-  const editor = useAtomValue(editorAtom);
-  const saveWorkflow = useUpdateWorkflow();
-
-  const handleSave = () => {
-    if (!editor) {
-      return;
-    }
-
-    const nodes = editor.getNodes();
-    const edges = editor.getEdges();
-    saveWorkflow.mutate({
-      id: workflowId,
-      nodes,
-      edges,
-    });
-  };
+  const { save, isSaving } = useSaveEditor(workflowId);
 
   return (
-    <div className="ml-auto">
-      <Button size="sm" onClick={handleSave} disabled={saveWorkflow.isPending}>
-        <SaveIcon className="size-4" /> Save
-      </Button>
-    </div>
+    <Button
+      size="sm"
+      className="ml-auto"
+      // A failed save is reported by the mutation.
+      onClick={() => save().catch(() => {})}
+      disabled={isSaving}
+    >
+      <SaveIcon className="size-4" /> {isSaving ? "Saving..." : "Save"}
+    </Button>
   );
 };
 

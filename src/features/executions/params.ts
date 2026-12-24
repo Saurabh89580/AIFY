@@ -1,4 +1,4 @@
-import { parseAsInteger, parseAsString } from "nuqs/server";
+import { parseAsInteger } from "nuqs/server";
 import { PAGINATION } from "@/configs/constants";
 
 export const executionsParams = {

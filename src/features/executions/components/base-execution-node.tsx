@@ -1,81 +1,108 @@
 "use client";
 
-import { type NodeProps, Position, useReactFlow } from "@xyflow/react";
-import { Icon, type LucideIcon } from "lucide-react";
-import Image from "next/image";
-import { memo, type ReactNode } from "react";
+import {
+  type NodeProps,
+  Position,
+  useReactFlow,
+  useUpdateNodeInternals,
+} from "@xyflow/react";
+import { motion } from "motion/react";
+import { memo } from "react";
+import { NodeIcon } from "@/components/node-icon";
 import { BaseHandle } from "@/components/react-flow/base-handle";
 import { BaseNode, BaseNodeContent } from "@/components/react-flow/base-node";
-import {
-  type NodeStatus,
-  NodeStatusIndicator,
-} from "@/components/react-flow/node-status-indicator";
+import { NodeStatusIndicator } from "@/components/react-flow/node-status-indicator";
 import { WorkflowNode } from "@/components/workflows-node";
+import type { NodeType } from "@/generated/prisma";
+import { cn } from "@/lib/utils";
+import { useNodeStatus } from "../hooks/use-node-status";
+import { NODE_CATALOG, TRIGGER_TYPES } from "../node-catalog";
+
+const BRANCHES = [
+  { id: "true", label: "true", top: "30%" },
+  { id: "false", label: "false", top: "70%" },
+];
 
 interface BaseExecutionNodeProps extends NodeProps {
-  icon: LucideIcon | string;
-  name: string;
   description?: string;
-  children?: ReactNode;
-  status?: NodeStatus;
-  onSettings?: () => void;
-  onDoubleClick?: () => void;
+  /** Gives the node a true and a false output instead of a single one. */
+  hasBranches?: boolean;
+  onSettings: () => void;
 }
 
 export const BaseExecutionNode = memo(
   ({
     id,
-    icon: Icon,
-    name,
+    type,
     description,
-    children,
-    status = "initial",
+    hasBranches,
     onSettings,
-    onDoubleClick,
   }: BaseExecutionNodeProps) => {
-    const { setNodes, setEdges } = useReactFlow();
+    const { deleteElements } = useReactFlow();
+    const updateNodeInternals = useUpdateNodeInternals();
+    const status = useNodeStatus(id);
+    const { icon, label } = NODE_CATALOG[type as NodeType];
+    const isTrigger = TRIGGER_TYPES.includes(type as NodeType);
+    const shape = isTrigger ? "rounded-l-2xl" : undefined;
 
-    const handleDelete = () => {
-      setNodes((currentNodes) => {
-        const updatedNodes = currentNodes.filter((node) => node.id !== id);
-        return updatedNodes;
-      });
-      setEdges((currentEdges) => {
-        const updatedEdges = currentEdges.filter(
-          (edge) => edge.source !== id && edge.target !== id,
-        );
-        return updatedEdges;
-      });
-    };
     return (
       <WorkflowNode
-        name={name}
+        name={label}
         description={description}
-        onDelete={handleDelete}
-        onSettings={onSettings ?? (() => {})}
+        onDelete={() => deleteElements({ nodes: [{ id }] })}
+        onSettings={onSettings}
       >
-        <NodeStatusIndicator status={status} variant="border">
-          <BaseNode status={status} onDoubleClick={onDoubleClick}>
-            <BaseNodeContent>
-              {typeof Icon === "string" ? (
-                <Image src={Icon} alt={name} width={16} height={16} />
-              ) : (
-                <Icon className="size-4 text-muted-foreground" />
-              )}
-              {children}
-              <BaseHandle
-                id="target-1"
-                type="target"
-                position={Position.Left}
-              />
-              <BaseHandle
-                id="source-1"
-                type="source"
-                position={Position.Right}
-              />
-            </BaseNodeContent>
-          </BaseNode>
-        </NodeStatusIndicator>
+        <motion.div
+          initial={{ scale: 0.6, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: "spring", stiffness: 420, damping: 24 }}
+          // The outputs were first measured while the node was still small.
+          onAnimationComplete={() => updateNodeInternals(id)}
+        >
+          <NodeStatusIndicator
+            status={status}
+            variant="border"
+            className={shape}
+          >
+            <BaseNode
+              status={status}
+              onDoubleClick={onSettings}
+              className={shape}
+            >
+              <BaseNodeContent className={cn("p-4", hasBranches && "py-6")}>
+                <NodeIcon icon={icon} />
+                {!isTrigger && (
+                  <BaseHandle
+                    id="target-1"
+                    type="target"
+                    position={Position.Left}
+                  />
+                )}
+                {hasBranches ? (
+                  BRANCHES.map((branch) => (
+                    <BaseHandle
+                      key={branch.id}
+                      id={branch.id}
+                      type="source"
+                      position={Position.Right}
+                      style={{ top: branch.top }}
+                    >
+                      <span className="pointer-events-none absolute left-4 -top-3.5 text-[10px] leading-none text-muted-foreground">
+                        {branch.label}
+                      </span>
+                    </BaseHandle>
+                  ))
+                ) : (
+                  <BaseHandle
+                    id="source-1"
+                    type="source"
+                    position={Position.Right}
+                  />
+                )}
+              </BaseNodeContent>
+            </BaseNode>
+          </NodeStatusIndicator>
+        </motion.div>
       </WorkflowNode>
     );
   },

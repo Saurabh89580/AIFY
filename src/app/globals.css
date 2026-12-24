@@ -211,3 +211,24 @@
 .react-flow__node.selected #base-node {
   @apply ring-3 ring-muted-foreground/25 shadow-lg;
 }
+
+/* The dotted background of the workflow canvas. */
+@utility canvas-dots {
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--foreground) 14%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 20px 20px;
+}
+
+/* Give the canvas the app's own colors in both themes. */
+.react-flow {
+  --xy-background-color: transparent;
+  --xy-edge-stroke: color-mix(
+    in oklab,
+    var(--muted-foreground) 70%,
+    transparent
+  );
+  --xy-minimap-background-color: var(--card);
+  --xy-controls-button-background-color: var(--card);
+}
