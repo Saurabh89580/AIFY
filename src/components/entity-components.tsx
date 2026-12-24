@@ -1,3 +1,4 @@
+import { is } from "date-fns/locale";
 import {
   AlertTriangleIcon,
   Loader2Icon,
@@ -7,33 +8,32 @@ import {
   SearchIcon,
   TrashIcon,
 } from "lucide-react";
-import { Button } from "./ui/button";
 import Link from "next/link";
-import { Input } from "./ui/input";
-import {
-  Empty,
-  EmptyContent,
-  EmptyHeader,
-  EmptyTitle,
-  EmptyMedia,
-  EmptyDescription,
-} from "./ui/empty";
+import type React from "react";
 import { cn } from "@/lib/utils";
-import React from "react";
+import { Button } from "./ui/button";
 import {
   Card,
+  CardContent,
+  CardDescription,
   CardHeader,
   CardTitle,
-  CardDescription,
-  CardContent,
 } from "./ui/card";
 import {
   DropdownMenu,
-  DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
-import { is } from "date-fns/locale";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "./ui/empty";
+import { Input } from "./ui/input";
 
 type EntityHeaderProps = {
   title: string;
@@ -275,23 +275,23 @@ export const EntityItem = ({
   isRemoving,
   className,
 }: EntityItemProps) => {
-    const handleRemove=async (e:React.MouseEvent)=>{
-        e.preventDefault();
-        e.stopPropagation();
-        if(isRemoving){
-            return;
-        }
-        if(onRemove){
-            await onRemove();
-        }
+  const handleRemove = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (isRemoving) {
+      return;
     }
+    if (onRemove) {
+      await onRemove();
+    }
+  };
   return (
     <Link href={href} prefetch>
       <Card
         className={cn(
           "p-4 shadow-none hover:shadow cursor-pointer",
           isRemoving && "opacity-50 cursor-not-allowed",
-          className
+          className,
         )}
       >
         <CardContent className="flex flex-row items-center justify-between p-0">
@@ -311,21 +311,24 @@ export const EntityItem = ({
               {action}
               {onRemove && (
                 <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={(e)=>e.stopPropagation()}
-                        >
-                            <MoreVerticalIcon className="size-4"/>
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" onClick={(e)=>e.stopPropagation()}>
-                        <DropdownMenuItem onClick={handleRemove}>
-                            <TrashIcon className="size-4"/>
-                            Delete
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <MoreVerticalIcon className="size-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    align="end"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <DropdownMenuItem onClick={handleRemove}>
+                      <TrashIcon className="size-4" />
+                      Delete
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
                 </DropdownMenu>
               )}
             </div>

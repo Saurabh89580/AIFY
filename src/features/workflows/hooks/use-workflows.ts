@@ -1,10 +1,10 @@
-import { useTRPC } from "@/trpc/client";
 import {
   useMutation,
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useTRPC } from "@/trpc/client";
 import { useWorkflowsparams } from "./use-workflows-params";
 
 //Hook to fetch workflows with suspense
@@ -31,7 +31,7 @@ export const useCreateWorkflow = () => {
       onError: (error) => {
         toast.error(`Failed to create workflow: ${error.message}`);
       },
-    })
+    }),
   );
 };
 
@@ -47,10 +47,10 @@ export const useRemoveWorkflow = () => {
         toast.success(`Workflow ${data.name} removed successfully`);
         queryClient.invalidateQueries(trpc.workflows.getMany.queryOptions({}));
         queryClient.invalidateQueries(
-          trpc.workflows.getOne.queryFilter({ id: data.id })
+          trpc.workflows.getOne.queryFilter({ id: data.id }),
         );
       },
-    })
+    }),
   );
 };
 
@@ -79,11 +79,11 @@ export const useUpdateWorkflowName = () => {
       onError: (error) => {
         toast.error(`Failed to Update workflow: ${error.message}`);
       },
-    })
+    }),
   );
 };
 
-//use to update a workflow 
+//use to update a workflow
 
 export const useUpdateWorkflow = () => {
   const queryClient = useQueryClient();
@@ -101,11 +101,11 @@ export const useUpdateWorkflow = () => {
       onError: (error) => {
         toast.error(`Failed to save workflow: ${error.message}`);
       },
-    })
+    }),
   );
 };
 
-//use to execute a workflow 
+//use to execute a workflow
 
 export const useExecuteWorkflow = () => {
   const queryClient = useQueryClient();
@@ -119,6 +119,6 @@ export const useExecuteWorkflow = () => {
       onError: (error) => {
         toast.error(`Failed to execute workflow: ${error.message}`);
       },
-    })
+    }),
   );
 };

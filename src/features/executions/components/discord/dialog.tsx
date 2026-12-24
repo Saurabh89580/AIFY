@@ -1,29 +1,29 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import z from "zod";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import {
   Form,
+  FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
-  FormDescription,
-  FormControl,
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { zodResolver } from "@hookform/resolvers/zod";
-import z from "zod";
-import { useForm } from "react-hook-form";
-import { Button } from "@/components/ui/button";
-import { useEffect } from "react";
 
 const formSchema = z.object({
   variableName: z
@@ -33,12 +33,12 @@ const formSchema = z.object({
       message:
         "Variable name must start with a letter or underscore and contain only letters, numbers, and underscores",
     }),
-    username: z.string().optional(),
-    content: z
+  username: z.string().optional(),
+  content: z
     .string()
     .min(1, { message: "Content is required" })
     .max(2000, "Content must be at most 2000 characters"),
-    webhookUrl: z.string().min(1,"Webhook URL is required"),
+  webhookUrl: z.string().min(1, "Webhook URL is required"),
 });
 
 export type DiscordFormValues = z.infer<typeof formSchema>;
@@ -56,7 +56,6 @@ export const DiscordDialog = ({
   onSubmit,
   defaultValues = {},
 }: Props) => {
-
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -118,23 +117,25 @@ export const DiscordDialog = ({
               )}
             />
             <FormField
-                control={form.control}
-                name="webhookUrl"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Webhook URL</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="https://discord.com/api/webhooks/..."  {...field} />
-                    </FormControl>
-                    <FormDescription>
-                      Get this URL from your Discord channel's webhook settings.
-                    </FormDescription>
+              control={form.control}
+              name="webhookUrl"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Webhook URL</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="https://discord.com/api/webhooks/..."
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    Get this URL from your Discord channel's webhook settings.
+                  </FormDescription>
 
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <FormField
               control={form.control}
               name="content"
@@ -158,23 +159,22 @@ export const DiscordDialog = ({
               )}
             />
             <FormField
-                control={form.control}
-                name="username"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Bot username (optional)</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="BotUsername"  {...field} />
-                    </FormControl>
-                    <FormDescription>
-                      The username that will appear as the sender of the message.
-                    </FormDescription>
+              control={form.control}
+              name="username"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Bot username (optional)</FormLabel>
+                  <FormControl>
+                    <Input placeholder="BotUsername" {...field} />
+                  </FormControl>
+                  <FormDescription>
+                    The username that will appear as the sender of the message.
+                  </FormDescription>
 
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <DialogFooter className="mt-4">
               <Button type="submit">Save</Button>
             </DialogFooter>

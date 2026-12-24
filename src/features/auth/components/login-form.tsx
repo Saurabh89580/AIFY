@@ -1,14 +1,14 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { toast } from "sonner";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
 import Image from "next/image";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { z } from "zod";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -65,7 +65,7 @@ export function LoginForm() {
         onError: (error) => {
           toast.error("Something went wrong");
         },
-      }
+      },
     );
   };
 
@@ -81,7 +81,7 @@ export function LoginForm() {
         onError: (error) => {
           toast.error("Something went wrong");
         },
-      }
+      },
     );
   };
 
@@ -99,7 +99,7 @@ export function LoginForm() {
         onError: (error) => {
           toast.error("Something went wrong");
         },
-      }
+      },
     );
   };
 
@@ -129,7 +129,7 @@ export function LoginForm() {
                       src="/logos/github.svg"
                       alt="GitHub logo"
                       width={20}
-                       height={20}
+                      height={20}
                     />
                     continue with github
                   </Button>

@@ -5,7 +5,7 @@ interface UseEntitySearchProps<
   T extends {
     search: string;
     page: number;
-  }
+  },
 > {
   params: T;
   setParams: (params: T) => void;
@@ -16,7 +16,7 @@ export function useEntitySearch<
   T extends {
     search: string;
     page: number;
-  }
+  },
 >({ params, setParams, debounceMs = 500 }: UseEntitySearchProps<T>) {
   const [localSearch, setLocalSearch] = useState(params.search);
 
@@ -45,7 +45,7 @@ export function useEntitySearch<
   useEffect(() => {
     setLocalSearch(params.search);
   }, [params.search]);
-    return {
+  return {
     searchValue: localSearch,
     onSearchChange: setLocalSearch,
   };

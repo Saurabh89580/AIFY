@@ -1,15 +1,15 @@
-import { initTRPC,TRPCError } from '@trpc/server';
-import { auth } from '@/lib/auth';
-import { headers } from 'next/headers';
-import { cache } from 'react';
-import { polarClient } from '@/lib/polar';
-import superjson from 'superjson';
+import { initTRPC, TRPCError } from "@trpc/server";
+import { headers } from "next/headers";
+import { cache } from "react";
+import superjson from "superjson";
+import { auth } from "@/lib/auth";
+import { polarClient } from "@/lib/polar";
 
 export const createTRPCContext = cache(async () => {
   /**
    * @see: https://trpc.io/docs/server/context
    */
-  return { userId: 'user_123' };
+  return { userId: "user_123" };
 });
 // Avoid exporting the entire t-object
 // since it's not very descriptive.
@@ -26,21 +26,20 @@ export const createTRPCRouter = t.router;
 export const createCallerFactory = t.createCallerFactory;
 export const baseProcedure = t.procedure;
 export const protectedProcedure = baseProcedure.use(async ({ ctx, next }) => {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+  if (!session) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "User is not authenticated",
+    });
+  }
 
- const session=await auth.api.getSession({
-  headers:await headers(),
-})
-if(!session){
-  throw new TRPCError({
-    code:'UNAUTHORIZED',
-    message:'User is not authenticated'
-  })
-}
-
-  return next({ctx: {...ctx,auth:session}});
+  return next({ ctx: { ...ctx, auth: session } });
 });
 export const premiumProcedure = protectedProcedure.use(
-  async({ctx,next})=>{
+  async ({ ctx, next }) => {
     const customer = await polarClient.customers.getStateExternal({
       externalId: ctx.auth.user.id,
     });
@@ -50,6 +49,6 @@ export const premiumProcedure = protectedProcedure.use(
     //     message:'User does not have an active subscription'
     //   })
     // }
-    return next({ctx: {...ctx,customer}});
-  }
+    return next({ ctx: { ...ctx, customer } });
+  },
 );

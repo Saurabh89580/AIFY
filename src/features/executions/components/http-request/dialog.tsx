@@ -1,20 +1,25 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import z from "zod";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import {
   Form,
+  FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
-  FormDescription,
-  FormControl,
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -26,25 +31,19 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { zodResolver } from "@hookform/resolvers/zod";
-import z from "zod";
-import { useForm } from "react-hook-form";
-import { Button } from "@/components/ui/button";
-import { useEffect } from "react";
 
 const formSchema = z.object({
   variableName: z
-  .string()
-  .min(1,{ message: "Variable name is required"})
-  .regex(/^[A-Za-z_$][A-Za-z0-9_$]*$/,{
-    message:"Variable name must start with a letter or underscore and contain only letters, numbers, and underscores",
-  }),
-  endpoint: z.string()
-  .min(1, { message: "Endpoint is required" }),
+    .string()
+    .min(1, { message: "Variable name is required" })
+    .regex(/^[A-Za-z_$][A-Za-z0-9_$]*$/, {
+      message:
+        "Variable name must start with a letter or underscore and contain only letters, numbers, and underscores",
+    }),
+  endpoint: z.string().min(1, { message: "Endpoint is required" }),
   method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]),
   body: z.string().optional(),
 });
-
 
 export type HttpRequestFormValues = z.infer<typeof formSchema>;
 
@@ -52,19 +51,19 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (value: z.infer<typeof formSchema>) => void;
-  defaultValues?:Partial<HttpRequestFormValues>;
+  defaultValues?: Partial<HttpRequestFormValues>;
 }
 
 export const HttpRequestDialog = ({
   open,
   onOpenChange,
   onSubmit,
-  defaultValues={},
+  defaultValues = {},
 }: Props) => {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      variableName:defaultValues.variableName || "",
+      variableName: defaultValues.variableName || "",
       endpoint: defaultValues.endpoint || "",
       method: defaultValues.method || "GET",
       body: defaultValues.body || "",
@@ -73,15 +72,15 @@ export const HttpRequestDialog = ({
 
   //Reset form values when dialog is opened
   useEffect(() => {
-    if(open){
-        form.reset({
-          variableName:defaultValues.variableName || "",
-          endpoint: defaultValues.endpoint || "",
-          method: defaultValues.method || "GET",
-          body: defaultValues.body || "",
-        });
+    if (open) {
+      form.reset({
+        variableName: defaultValues.variableName || "",
+        endpoint: defaultValues.endpoint || "",
+        method: defaultValues.method || "GET",
+        body: defaultValues.body || "",
+      });
     }
-  }, [open, defaultValues, form ]);
+  }, [open, defaultValues, form]);
 
   const watchVariableName = form.watch("variableName") || "myApiCall ";
   const watchMethod = form.watch("method");
@@ -111,12 +110,11 @@ export const HttpRequestDialog = ({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Variable Name</FormLabel>
-                    <FormControl>
-                        <Input placeholder="myApiCall" {...field} />
-                    </FormControl>
+                  <FormControl>
+                    <Input placeholder="myApiCall" {...field} />
+                  </FormControl>
                   <FormDescription>
-                    Use this name to reference the result in
-                    other nodes:{""}
+                    Use this name to reference the result in other nodes:{""}
                     {`{{${watchVariableName}.httpResponse.data}}`}
                   </FormDescription>
                   <FormMessage />
@@ -159,43 +157,46 @@ export const HttpRequestDialog = ({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Endpoint URL</FormLabel>
-                    <FormControl>
-                        <Input placeholder="https://api.example.com/users/{{httpResponse.data.id}}" {...field} />
-                    </FormControl>
+                  <FormControl>
+                    <Input
+                      placeholder="https://api.example.com/users/{{httpResponse.data.id}}"
+                      {...field}
+                    />
+                  </FormControl>
                   <FormDescription>
-                    Stattic URL or use {"{{variables}}"} for
-                    simple values  or {"{{json.variable}}"} to 
-                    stringify JSON responses.
+                    Stattic URL or use {"{{variables}}"} for simple values or{" "}
+                    {"{{json.variable}}"} to stringify JSON responses.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
             />
             {showBodyField && (
-                <FormField 
-                    control={form.control}
-                    name="body"
-                    render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Request Body</FormLabel>
+              <FormField
+                control={form.control}
+                name="body"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Request Body</FormLabel>
                     <FormControl>
-                        <Textarea 
-                        placeholder="https://api.example.com/users/{{httpResponse.data.id}}" 
+                      <Textarea
+                        placeholder="https://api.example.com/users/{{httpResponse.data.id}}"
                         className="min-h-[120px] font-mono text-sm"
-                        {...field} />
+                        {...field}
+                      />
                     </FormControl>
-                  <FormDescription>
-                    JSON with template variables.use {"{{variables}}"} for
-                    simple values  or {"{{json.variable}}"} to
-                    stringify objects.
-                 </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-                />
+                    <FormDescription>
+                      JSON with template variables.use {"{{variables}}"} for
+                      simple values or {"{{json.variable}}"} to stringify
+                      objects.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             )}
             <DialogFooter className="mt-4">
-                <Button type="submit">Save</Button>
+              <Button type="submit">Save</Button>
             </DialogFooter>
           </form>
         </Form>

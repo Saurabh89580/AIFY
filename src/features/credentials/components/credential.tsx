@@ -1,17 +1,19 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import Image from "next/image";
-import {
-  useCreateCredential,
-  useSuspenseCredential,
-  useUpdateCredential,
-} from "../hooks/use-credentials";
-import { useUpgradeModal } from "@/hooks/use-upgrade-modal";
-import { CredentialType } from "@/generated/prisma/wasm";
-import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
 import z from "zod";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import {
   Form,
   FormControl,
@@ -28,15 +30,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
+import { CredentialType } from "@/generated/prisma/wasm";
+import { useUpgradeModal } from "@/hooks/use-upgrade-modal";
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
-import Link from "next/link";
+  useCreateCredential,
+  useSuspenseCredential,
+  useUpdateCredential,
+} from "../hooks/use-credentials";
 
 const formSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -147,59 +147,57 @@ export const CredentialForm = ({ initialData }: CredentialProps) => {
                       onValueChange={field.onChange}
                       defaultValue={field.value}
                     >
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select a type" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {credentialTypeOption.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              <div className="flex items-center gap-2">
-                                <Image
-                                  src={option.logo}
-                                  alt={option.label}
-                                  width={16}
-                                  height={16}
-                                />
-                                {option.label}
-                              </div>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Select a type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {credentialTypeOption.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            <div className="flex items-center gap-2">
+                              <Image
+                                src={option.logo}
+                                alt={option.label}
+                                width={16}
+                                height={16}
+                              />
+                              {option.label}
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
                     </Select>
                     <FormMessage />
                   </FormItem>
                 )}
               />
 
-              <FormField 
+              <FormField
                 control={form.control}
                 name="value"
-                render={({field})=>(
-                    <FormItem>
-                        <FormLabel>API Key</FormLabel>
-                        <FormControl>
-                            <Input type="password" placeholder="sk-xxxx" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                    </FormItem>
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>API Key</FormLabel>
+                    <FormControl>
+                      <Input type="password" placeholder="sk-xxxx" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
                 )}
               />
 
               <div className="flex gap-4">
                 <Button
-                type="submit"
-                disabled={createCredential.isPending || updateCredential.isPending}
+                  type="submit"
+                  disabled={
+                    createCredential.isPending || updateCredential.isPending
+                  }
                 >
-                    {isEdit ? "Update" : "Create"}
+                  {isEdit ? "Update" : "Create"}
                 </Button>
-                <Button
-                type="button"
-                variant="ghost"
-                asChild
-                >
-                    <Link href="/credentials" prefetch>
-                        Cancel
-                    </Link>
+                <Button type="button" variant="ghost" asChild>
+                  <Link href="/credentials" prefetch>
+                    Cancel
+                  </Link>
                 </Button>
               </div>
             </form>
@@ -210,13 +208,8 @@ export const CredentialForm = ({ initialData }: CredentialProps) => {
   );
 };
 
+export const CredentialView = ({ credentialId }: { credentialId: string }) => {
+  const { data: credential } = useSuspenseCredential(credentialId);
 
-export const CredentialView=({
-    credentialId
-}: {
-    credentialId: string
-})=>{
-    const { data: credential } = useSuspenseCredential(credentialId);
-
-    return <CredentialForm initialData={credential} />; 
-}
+  return <CredentialForm initialData={credential} />;
+};

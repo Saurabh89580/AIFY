@@ -1,32 +1,29 @@
 "use client";
 
-import type {NodeProps} from "@xyflow/react";
+import type { NodeProps } from "@xyflow/react";
 import { PlusIcon } from "lucide-react";
 import { memo, useState } from "react";
+import { NodeSelector } from "./node-selector";
 import { PlaceholderNode } from "./react-flow/placeholder-node";
 import { WorkflowNode } from "./workflows-node";
-import { NodeSelector } from "./node-selector";
 
-export const InitialNode =memo((props:NodeProps)=>{
-  const [selectorOpen,setSelectorOpen] = useState(false);
-    return (
-      <NodeSelector open={selectorOpen} onOpenChange={setSelectorOpen}>
-      <WorkflowNode 
+export const InitialNode = memo((props: NodeProps) => {
+  const [selectorOpen, setSelectorOpen] = useState(false);
+  return (
+    <NodeSelector open={selectorOpen} onOpenChange={setSelectorOpen}>
+      <WorkflowNode
         showToolbar={false}
         onDelete={() => {}}
         onSettings={() => setSelectorOpen(true)}
       >
-        <PlaceholderNode 
-        {...props}
-        onClick={()=>setSelectorOpen(true)}
-        >
+        <PlaceholderNode {...props} onClick={() => setSelectorOpen(true)}>
           <div className="cursor-pointer flex items-center justify-center">
             <PlusIcon className="size-4" />
           </div>
         </PlaceholderNode>
       </WorkflowNode>
-      </NodeSelector>
-    );
+    </NodeSelector>
+  );
 });
 
-InitialNode.displayName="InitialNode";
+InitialNode.displayName = "InitialNode";

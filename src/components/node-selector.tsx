@@ -5,16 +5,16 @@ import { useReactFlow } from "@xyflow/react";
 import { GlobeIcon, MousePointerIcon } from "lucide-react";
 import { useCallback } from "react";
 import { toast } from "sonner";
+import { NodeType } from "@/generated/prisma";
+import { Separator } from "./ui/separator";
 import {
   Sheet,
   SheetContent,
+  SheetDescription,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-  SheetDescription,
 } from "./ui/sheet";
-import { NodeType } from "@/generated/prisma";
-import { Separator } from "./ui/separator";
 
 export type NodeTypeOption = {
   type: NodeType;
@@ -34,15 +34,13 @@ const triggerNodes: NodeTypeOption[] = [
   {
     type: NodeType.GOOGLE_FORM_TRIGGER,
     label: "Google Form Trigger",
-    description:
-      "Runs the flow when a Google Form is submitted.",
+    description: "Runs the flow when a Google Form is submitted.",
     icon: "/logos/googleform.svg",
   },
   {
     type: NodeType.STRIPE_TRIGGER,
     label: "Stripe Event",
-    description:
-      "Runs the flow when a Stripe event is captured.",
+    description: "Runs the flow when a Stripe event is captured.",
     icon: "/logos/stripe.svg",
   },
 ];
@@ -103,7 +101,7 @@ export function NodeSelector({
       if (selection.type === NodeType.MANUAL_TRIGGER) {
         const nodes = getNodes();
         const hasManualTrigger = nodes.some(
-          (node) => node.type === NodeType.MANUAL_TRIGGER
+          (node) => node.type === NodeType.MANUAL_TRIGGER,
         );
         if (hasManualTrigger) {
           toast.error("A workflow can only have one manual trigger.");
@@ -112,7 +110,7 @@ export function NodeSelector({
       }
       setNodes((nodes) => {
         const hasInitialTrigger = nodes.some(
-          (node) => node.type === NodeType.INITIAL
+          (node) => node.type === NodeType.INITIAL,
         );
 
         const centerX = window.innerWidth / 2;
@@ -134,12 +132,9 @@ export function NodeSelector({
         return [...nodes, newNode];
       });
       onOpenChange(false);
-    },[
-        setNodes,
-        getNodes, 
-        screenToFlowPosition, 
-        onOpenChange
-    ]);
+    },
+    [setNodes, getNodes, screenToFlowPosition, onOpenChange],
+  );
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetTrigger asChild>{children}</SheetTrigger>

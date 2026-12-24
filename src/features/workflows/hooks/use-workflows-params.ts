@@ -1,6 +1,6 @@
-import {useQueryStates} from "nuqs";
-import {workflowsParams} from "../params"
+import { useQueryStates } from "nuqs";
+import { workflowsParams } from "../params";
 
-export const useWorkflowsparams=()=>{
-    return useQueryStates(workflowsParams);
-}
+export const useWorkflowsparams = () => {
+  return useQueryStates(workflowsParams);
+};

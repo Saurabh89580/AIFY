@@ -8,9 +8,7 @@ Sentry.init({
   dsn: "https://83a8d259402f79356c2fdf008cadf7d5@o4510433029980160.ingest.de.sentry.io/4510433045577808",
 
   // Add optional integrations for additional features
-  integrations: [
-    Sentry.replayIntegration(),
-  ],
+  integrations: [Sentry.replayIntegration()],
 
   // Define how likely traces are sampled. Adjust this value in production, or use tracesSampler for greater control.
   tracesSampleRate: 1,

@@ -1,11 +1,11 @@
 "use client";
-import { useReactFlow, type Node, type NodeProps } from "@xyflow/react";
+import { type Node, type NodeProps, useReactFlow } from "@xyflow/react";
 import { memo, useState } from "react";
-import { BaseExecutionNode } from "../base-execution-node";
-import { AnthropicDialog, AnthropicFormValues } from "./dialog";
-import { useNodeStatus } from "../../hooks/use-node-status";
-import { fetchAnthropicRealtimeToken } from "./action";
 import { ANTHROPIC_CHANNEL_NAME } from "@/inngest/channels/anthropic";
+import { useNodeStatus } from "../../hooks/use-node-status";
+import { BaseExecutionNode } from "../base-execution-node";
+import { fetchAnthropicRealtimeToken } from "./action";
+import { AnthropicDialog, type AnthropicFormValues } from "./dialog";
 
 type AnthropicNodeData = {
   variableName?: string;
@@ -16,23 +16,23 @@ type AnthropicNodeData = {
 
 type AnthropicNodeType = Node<AnthropicNodeData>;
 
-export const AnthropicNode = memo(
-  (props: NodeProps<AnthropicNodeType>) => {
-    const [dialogOpen,setDialogOpen] = useState(false);
-    const { setNodes } = useReactFlow();
-    
-    const nodeStatus = useNodeStatus({
-      nodeId: props.id,
-      channel: ANTHROPIC_CHANNEL_NAME,
-      topic: "status",
-      refreshToken: fetchAnthropicRealtimeToken,
-    });  
-    const handleOpenSettings = () => setDialogOpen(true);
-    
-    const handleSubmit=(value: AnthropicFormValues)=>{
-      setNodes((nodes) =>nodes.map((node) => {
+export const AnthropicNode = memo((props: NodeProps<AnthropicNodeType>) => {
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const { setNodes } = useReactFlow();
+
+  const nodeStatus = useNodeStatus({
+    nodeId: props.id,
+    channel: ANTHROPIC_CHANNEL_NAME,
+    topic: "status",
+    refreshToken: fetchAnthropicRealtimeToken,
+  });
+  const handleOpenSettings = () => setDialogOpen(true);
+
+  const handleSubmit = (value: AnthropicFormValues) => {
+    setNodes((nodes) =>
+      nodes.map((node) => {
         if (node.id === props.id) {
-          return{
+          return {
             ...node,
             data: {
               ...node.data,
@@ -41,34 +41,35 @@ export const AnthropicNode = memo(
           };
         }
         return node;
-          }));
-    };
+      }),
+    );
+  };
 
-    const nodeData = props.data;
-    const description = nodeData?.userPrompt
-      ? `claude-3-7-sonnet-latest: ${nodeData.userPrompt.slice(0,50)}...`
-      : "Not configured";
-    
-    return (
-      <>
-      <AnthropicDialog 
-      open={dialogOpen} 
-      onOpenChange={setDialogOpen} 
-      onSubmit={handleSubmit}
-      defaultValues={nodeData}
+  const nodeData = props.data;
+  const description = nodeData?.userPrompt
+    ? `claude-3-7-sonnet-latest: ${nodeData.userPrompt.slice(0, 50)}...`
+    : "Not configured";
+
+  return (
+    <>
+      <AnthropicDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        onSubmit={handleSubmit}
+        defaultValues={nodeData}
       />
       <BaseExecutionNode
-      {...props}
-      id={props.id}
-      icon="/logos/anthropic.svg"
-      name="Anthropic"
-      status={nodeStatus}
-      description={description}
-      onSettings={handleOpenSettings}
-      onDoubleClick={handleOpenSettings}
+        {...props}
+        id={props.id}
+        icon="/logos/anthropic.svg"
+        name="Anthropic"
+        status={nodeStatus}
+        description={description}
+        onSettings={handleOpenSettings}
+        onDoubleClick={handleOpenSettings}
       />
-      </>
-    );
-  });
+    </>
+  );
+});
 
 AnthropicNode.displayName = "Anthropic";

@@ -1,9 +1,9 @@
+import { Provider } from "jotai";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { TRPCReactProvider } from "@/trpc/client";
-import { Provider } from "jotai";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { Toaster } from "@/components/ui/sonner";
-import { NuqsAdapter } from 'nuqs/adapters/next/app'
+import { TRPCReactProvider } from "@/trpc/client";
 
 import "./globals.css";
 
@@ -35,8 +35,8 @@ export default function RootLayout({
         <TRPCReactProvider>
           <NuqsAdapter>
             <Provider>
-            {children}
-            <Toaster/>
+              {children}
+              <Toaster />
             </Provider>
           </NuqsAdapter>
         </TRPCReactProvider>

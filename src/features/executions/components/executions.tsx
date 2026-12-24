@@ -1,7 +1,13 @@
 "use client";
 import { formatDistanceToNow } from "date-fns";
 import {
-    EmptyView,
+  CheckCircle2Icon,
+  ClockIcon,
+  Loader2Icon,
+  XCircleIcon,
+} from "lucide-react";
+import {
+  EmptyView,
   EntityContainer,
   EntityHeader,
   EntityItem,
@@ -10,33 +16,29 @@ import {
   ErrorView,
   LoadingView,
 } from "@/components/entity-components";
-import {
-  useSuspenseExecutions,
-} from "../hooks/use-executions";
-import { useExecutionsParams } from "../hooks/use-executions-params";
-import type { Execution } from "@/generated/prisma/client";
 import { ExecutionStatus } from "@/generated/prisma";
-import { CheckCircle2Icon, ClockIcon, Loader2Icon, XCircleIcon } from "lucide-react";
+import type { Execution } from "@/generated/prisma/client";
+import { useSuspenseExecutions } from "../hooks/use-executions";
+import { useExecutionsParams } from "../hooks/use-executions-params";
 
 export const ExecutionsList = () => {
   const executions = useSuspenseExecutions();
 
-  return(
+  return (
     <EntityList
-        items={executions.data.items}
-        getKey={(execution) => execution.id}
-        renderItem={(execution)=><ExecutionItem data={execution}/>}
-        emptyView={<ExecutionsEmpty/>}
+      items={executions.data.items}
+      getKey={(execution) => execution.id}
+      renderItem={(execution) => <ExecutionItem data={execution} />}
+      emptyView={<ExecutionsEmpty />}
     />
-  )
+  );
 };
 
 export const ExecutionsHeader = () => {
-
   return (
-      <EntityHeader
-        title="Executions"
-        description="create and manage your executions"
+    <EntityHeader
+      title="Executions"
+      description="create and manage your executions"
     />
   );
 };
@@ -76,12 +78,12 @@ export const ExecutionsLoading = () => {
 
 export const ExecutionsError = () => {
   return <ErrorView message="Error loading executions" />;
-};  
+};
 
 export const ExecutionsEmpty = () => {
   return (
-        <EmptyView
-        message="You haven't created any executions yet. 
+    <EmptyView
+      message="You haven't created any executions yet. 
         Get started by running your first workflow."
     />
   );
@@ -98,40 +100,46 @@ const getStatusIcon = (status: ExecutionStatus) => {
     default:
       return <ClockIcon className="size-5 text-gray-500" />;
   }
-}
+};
 
-const formatStatus=(status:ExecutionStatus)=>{
+const formatStatus = (status: ExecutionStatus) => {
   return status.charAt(0) + status.slice(1).toLowerCase();
 };
 
-export const ExecutionItem=({
+export const ExecutionItem = ({
   data,
 }: {
   data: Execution & {
-    workflow:{
-      id:string;
-      name:string;
+    workflow: {
+      id: string;
+      name: string;
     };
   };
-})=>{
-  const duration = data.finishedAt ? Math.round((new Date(data.finishedAt).getTime() - new Date(data.startedAt).getTime()) / 1000) + " seconds" : null;
+}) => {
+  const duration = data.finishedAt
+    ? Math.round(
+        (new Date(data.finishedAt).getTime() -
+          new Date(data.startedAt).getTime()) /
+          1000,
+      ) + " seconds"
+    : null;
   const subtitle = (
     <>
       {data.workflow.name} &bull; Started{" "}
-      {formatDistanceToNow(data.startedAt ,{ addSuffix: true })}
+      {formatDistanceToNow(data.startedAt, { addSuffix: true })}
       {duration !== null && <> &bull; Took {duration}</>}
     </>
-  )
-    return(
-        <EntityItem
-        href={`/executions/${data.id}`}
-        title={formatStatus(data.status)}
-        subtitle={subtitle}
-        image={
-            <div className="size-8 flex items-center justify-center">
-              {getStatusIcon(data.status)}
-            </div>
-        }
-        />
-    )
+  );
+  return (
+    <EntityItem
+      href={`/executions/${data.id}`}
+      title={formatStatus(data.status)}
+      subtitle={subtitle}
+      image={
+        <div className="size-8 flex items-center justify-center">
+          {getStatusIcon(data.status)}
+        </div>
+      }
+    />
+  );
 };
