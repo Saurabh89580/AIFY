@@ -7,6 +7,8 @@ export interface NodeResult {
   output?: { name: string; value: unknown };
   /** For branching nodes: the only output whose edges are followed. */
   branch?: string;
+  /** Pauses the run for this long after the node. */
+  sleepMs?: number;
 }
 
 interface RunPlanOptions<T extends GraphNode> {

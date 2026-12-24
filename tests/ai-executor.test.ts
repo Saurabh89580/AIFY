@@ -15,6 +15,7 @@ afterEach(() => vi.unstubAllGlobals());
 const run = () =>
   createAiExecutor("ANTHROPIC")({
     userId: "user-1",
+    idempotencyKey: "run-1",
     context: { order: { total: 250 } },
     data: {
       variableName: "note",

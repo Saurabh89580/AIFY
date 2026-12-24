@@ -113,6 +113,7 @@ interface SafeFetchOptions {
   method?: string;
   /** Sent as JSON. */
   body?: string;
+  headers?: Record<string, string>;
 }
 
 /**
@@ -121,7 +122,7 @@ interface SafeFetchOptions {
  */
 export const safeFetch = async (
   url: string,
-  { method = "GET", body }: SafeFetchOptions = {},
+  { method = "GET", body, headers }: SafeFetchOptions = {},
 ) => {
   const { protocol } = new URL(url);
   if (protocol !== "http:" && protocol !== "https:") {
@@ -132,7 +133,10 @@ export const safeFetch = async (
     const response = await undiciFetch(url, {
       method,
       body,
-      headers: body ? { "Content-Type": "application/json" } : undefined,
+      headers: {
+        ...(body && { "Content-Type": "application/json" }),
+        ...headers,
+      },
       dispatcher: agent,
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });

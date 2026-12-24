@@ -3,9 +3,8 @@ import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
 import { APICallError, generateText, type LanguageModel } from "ai";
 import { NonRetriableError } from "inngest";
+import { getCredentialSecret } from "@/features/credentials/server/get-credential-secret";
 import type { NodeExecutor } from "@/features/executions/types";
-import prisma from "@/lib/db";
-import { decrypt } from "@/lib/encryption";
 import { renderTemplate } from "../../engine/template";
 import { parseNodeData } from "../../lib/parse-node-data";
 import { aiNodeSchema } from "../../lib/schemas";
@@ -26,23 +25,16 @@ export const createAiExecutor =
     const provider = AI_PROVIDERS[providerId];
     const settings = parseNodeData(aiNodeSchema, data);
 
-    const credential = await prisma.credential.findFirst({
-      where: {
-        id: settings.credentialId,
-        userId,
-        type: provider.credentialType,
-      },
+    const apiKey = await getCredentialSecret({
+      id: settings.credentialId,
+      userId,
+      type: provider.credentialType,
     });
-    if (!credential) {
-      throw new NonRetriableError(
-        `The ${provider.label} credential for this node no longer exists`,
-      );
-    }
 
     try {
       const { text } = await generateText({
         model: createModel[providerId](
-          decrypt(credential.value),
+          apiKey,
           settings.model || provider.defaultModel,
         ),
         system: settings.systemPrompt

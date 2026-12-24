@@ -6,6 +6,8 @@ export interface NodeExecutorParams {
   data: Record<string, unknown>;
   userId: string;
   context: WorkflowContext;
+  /** The same for every attempt at this node in this run. */
+  idempotencyKey: string;
 }
 
 /**

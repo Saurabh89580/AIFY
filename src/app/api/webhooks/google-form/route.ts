@@ -3,7 +3,7 @@ import z from "zod";
 import { NodeType } from "@/generated/prisma";
 import { sendWorkflowExecution } from "@/inngest/send";
 import prisma from "@/lib/db";
-import { isValidFormToken } from "@/lib/webhooks/form-token";
+import { isValidWebhookToken } from "@/lib/webhooks/webhook-token";
 
 const submissionSchema = z.looseObject({
   formId: z.string().optional(),
@@ -20,7 +20,7 @@ const reject = (status: number, error: string) =>
 export async function POST(request: NextRequest) {
   const workflowId = request.nextUrl.searchParams.get("workflowId");
   const token = request.nextUrl.searchParams.get("token");
-  if (!workflowId || !isValidFormToken(workflowId, token)) {
+  if (!workflowId || !isValidWebhookToken("google-form", workflowId, token)) {
     return reject(401, "Invalid webhook URL");
   }
 

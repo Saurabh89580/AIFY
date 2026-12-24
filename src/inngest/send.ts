@@ -6,6 +6,8 @@ export interface WorkflowEventData {
   workflowId: string;
   /** The trigger that fired. Only nodes connected to it are run. */
   triggerType: NodeType;
+  /** Set when only one of several triggers of that type fired. */
+  triggerNodeId?: string;
   initialData?: Record<string, unknown>;
 }
 
