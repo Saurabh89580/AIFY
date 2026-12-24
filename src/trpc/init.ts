@@ -1,15 +1,11 @@
-import { initTRPC,TRPCError } from '@trpc/server';
-import { auth } from '@/lib/auth';
-import { headers } from 'next/headers';
-import { cache } from 'react';
-import { polarClient } from '@/lib/polar';
-import superjson from 'superjson';
+import { initTRPC, TRPCError } from "@trpc/server";
+import { headers } from "next/headers";
+import { cache } from "react";
+import superjson from "superjson";
+import { auth } from "@/lib/auth";
 
 export const createTRPCContext = cache(async () => {
-  /**
-   * @see: https://trpc.io/docs/server/context
-   */
-  return { userId: 'user_123' };
+  return {};
 });
 // Avoid exporting the entire t-object
 // since it's not very descriptive.
@@ -25,31 +21,28 @@ const t = initTRPC.create({
 export const createTRPCRouter = t.router;
 export const createCallerFactory = t.createCallerFactory;
 export const baseProcedure = t.procedure;
+const PRISMA_RECORD_NOT_FOUND = "P2025";
+
 export const protectedProcedure = baseProcedure.use(async ({ ctx, next }) => {
-
- const session=await auth.api.getSession({
-  headers:await headers(),
-})
-if(!session){
-  throw new TRPCError({
-    code:'UNAUTHORIZED',
-    message:'User is not authenticated'
-  })
-}
-
-  return next({ctx: {...ctx,auth:session}});
-});
-export const premiumProcedure = protectedProcedure.use(
-  async({ctx,next})=>{
-    const customer = await polarClient.customers.getStateExternal({
-      externalId: ctx.auth.user.id,
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+  if (!session) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "User is not authenticated",
     });
-    // if(!customer.activeSubscriptions || customer.activeSubscriptions.length===0){
-    //   throw new TRPCError({
-    //     code:'FORBIDDEN',
-    //     message:'User does not have an active subscription'
-    //   })
-    // }
-    return next({ctx: {...ctx,customer}});
   }
-);
+
+  const result = await next({ ctx: { ...ctx, auth: session } });
+  // Records that don't exist and records of other users look the same.
+  if (
+    !result.ok &&
+    result.error.cause &&
+    "code" in result.error.cause &&
+    result.error.cause.code === PRISMA_RECORD_NOT_FOUND
+  ) {
+    throw new TRPCError({ code: "NOT_FOUND", message: "Not found" });
+  }
+  return result;
+});

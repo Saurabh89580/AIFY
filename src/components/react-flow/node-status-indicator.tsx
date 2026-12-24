@@ -1,5 +1,5 @@
-import { type ReactNode } from "react";
 import { LoaderCircle } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -42,9 +42,12 @@ export const BorderLoadingIndicator = ({
 }) => {
   return (
     <>
-      <div className={cn(
-      "absolute -top-[1.5px] -left-[1.5px] h-[calc(100%+3px)] w-[calc(100%+3px)]",
-        className)}>
+      <div
+        className={cn(
+          "absolute -top-[1.5px] -left-[1.5px] h-[calc(100%+3px)] w-[calc(100%+3px)]",
+          className,
+        )}
+      >
         <style>
           {`
         @keyframes spin {
@@ -62,7 +65,12 @@ export const BorderLoadingIndicator = ({
         }
       `}
         </style>
-        <div className={cn("absolute inset-0 overflow-hidden rounded-sm", className)}>
+        <div
+          className={cn(
+            "absolute inset-0 overflow-hidden rounded-sm",
+            className,
+          )}
+        >
           <div className="spinner rounded-full bg-[conic-gradient(from_0deg_at_50%_50%,rgba(42,67,233,0.7)_0deg,rgba(42,138,246,0)_360deg)]" />
         </div>
       </div>
@@ -95,7 +103,7 @@ export const NodeStatusIndicator = ({
   status,
   variant = "border",
   children,
-  className
+  className,
 }: NodeStatusIndicatorProps) => {
   switch (status) {
     case "loading":
@@ -103,16 +111,26 @@ export const NodeStatusIndicator = ({
         case "overlay":
           return <SpinnerLoadingIndicator>{children}</SpinnerLoadingIndicator>;
         case "border":
-          return <BorderLoadingIndicator className={className}>{children}</BorderLoadingIndicator>;
+          return (
+            <BorderLoadingIndicator className={className}>
+              {children}
+            </BorderLoadingIndicator>
+          );
         default:
           return <>{children}</>;
       }
     case "success":
       return (
-        <StatusBorder className={cn("border-green-700/50", className)}>{children}</StatusBorder>
+        <StatusBorder className={cn("border-green-700/50", className)}>
+          {children}
+        </StatusBorder>
       );
     case "error":
-      return <StatusBorder className={cn("border-red-500/50", className)} >{children}</StatusBorder>;
+      return (
+        <StatusBorder className={cn("border-red-500/50", className)}>
+          {children}
+        </StatusBorder>
+      );
     default:
       return <>{children}</>;
   }

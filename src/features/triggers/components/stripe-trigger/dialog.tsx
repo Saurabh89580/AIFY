@@ -1,114 +1,122 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useId } from "react";
+import { CopyField } from "@/components/copy-field";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { CopyIcon } from "lucide-react";
-import { useParams } from "next/navigation";
-import { toast } from "sonner";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useCredentialsByType } from "@/features/credentials/hooks/use-credentials";
+import { CredentialType } from "@/generated/prisma";
+import { getAppUrl } from "@/lib/app-url";
+import { VariableList } from "../variable-list";
+
+const VARIABLES = [
+  {
+    template: "{{stripe.eventType}}",
+    description: "event type, e.g. payment_intent.succeeded",
+  },
+  {
+    template: "{{stripe.amount}}",
+    description: "amount in the smallest unit, e.g. cents",
+  },
+  { template: "{{stripe.currency}}", description: "currency" },
+  { template: "{{stripe.customerId}}", description: "customer id" },
+  { template: "{{json stripe.raw}}", description: "the whole object as JSON" },
+];
 
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  credentialId?: string;
+  onCredentialChange: (credentialId: string) => void;
 }
 
-export const StripeTriggerDialog = ({ 
-  open, 
-  onOpenChange
+export const StripeTriggerDialog = ({
+  open,
+  onOpenChange,
+  credentialId,
+  onCredentialChange,
 }: Props) => {
-  const params = useParams();
-  const workflowId = params?.workflowId as string;
+  const { workflowId } = useParams<{ workflowId: string }>();
+  const secretId = useId();
+  const { data: credentials } = useCredentialsByType(
+    CredentialType.STRIPE_WEBHOOK,
+  );
 
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  const webhookUrl = `${baseUrl}/api/webhooks/stripe?workflowId=${workflowId}`;
-
-  const copyToClipboard = async () => {
-    try {
-      await navigator.clipboard.writeText(webhookUrl);
-      toast.success("Webhook URL copied to clipboard!");
-    } catch (error) {
-      toast.error("Failed to copy webhook URL.");
-    }
-  };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="max-h-[90svh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Stripe Trigger Configuration</DialogTitle>
+          <DialogTitle>Stripe event</DialogTitle>
           <DialogDescription>
-            Configure this webhook URL in your Stripe Dashboard
-            to trigger this workflow on payment events.  
+            Runs this workflow when Stripe sends an event to its webhook.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
+          <CopyField
+            label="Webhook URL"
+            value={`${getAppUrl()}/api/webhooks/stripe?workflowId=${workflowId}`}
+          />
           <div className="space-y-2">
-            <Label htmlFor="workflow-url">Webhook URL</Label>
-            <div className="flex gap-2">
-              <Input
-                id="webhook-url"
-                value={webhookUrl}
-                readOnly
-                className="font-mono text-sm"
-              />
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={copyToClipboard}
+            <Label htmlFor={secretId}>Signing secret</Label>
+            <Select
+              value={credentialId ?? ""}
+              onValueChange={onCredentialChange}
+            >
+              <SelectTrigger
+                id={secretId}
+                className="w-full"
+                disabled={!credentials?.length}
               >
-                Copy URL
-                <CopyIcon className="ml-2 h-4 w-4" />
-              </Button>
-            </div>
+                <SelectValue placeholder="Select a credential" />
+              </SelectTrigger>
+              <SelectContent>
+                {credentials?.map((credential) => (
+                  <SelectItem key={credential.id} value={credential.id}>
+                    {credential.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-sm text-muted-foreground">
+              Events are only accepted when Stripe signed them with this secret.
+            </p>
           </div>
-          <div className="rounded-lg bg-muted p-4 space-y-2">
-            <h4 className="font-medium text-sm">Setup Instructions:</h4>
-            <ol className="text-sm text-muted-foreground space-y-1 list-decimal list-inside">
-                <li>Open your Stripe Dasboard.</li>
-                <li>Go to the Developers → Webhooks.</li>
-                <li>Click "Add endpoint"</li>
-                <li>Paste the webhook URL above.</li>
-                <li>Select events to listen for (e.g., payment_intent.succeeded).</li>
-                <li>Save and copy the signing secret.</li>
+          <div className="space-y-2 rounded-lg bg-muted p-4">
+            <h4 className="text-sm font-medium">Setup</h4>
+            <ol className="list-inside list-decimal space-y-1 text-sm text-muted-foreground">
+              <li>
+                In Stripe, open Developers → Webhooks and add an endpoint.
+              </li>
+              <li>Paste the webhook URL and choose the events to send.</li>
+              <li>
+                Copy the signing secret (whsec_...) into a new{" "}
+                <Link
+                  href="/credentials/new"
+                  className="text-primary underline-offset-4 hover:underline"
+                >
+                  Stripe credential
+                </Link>
+                .
+              </li>
+              <li>Select that credential here, then save the workflow.</li>
             </ol>
           </div>
-          <div className="rounded-lg bg-muted p-4 space-y-2">
-            <h4 className="font-medium text-sm">Available Variables</h4>
-            <ul className="text-sm text-muted-foreground space-y-1">
-                <li>
-                  <code className="bg-background px-1 py-0.5 rounded">
-                    {"{{stripe.amount}}"} - Payment amount
-                  </code>
-                </li>
-                <li>
-                  <code className="bg-background px-1 py-0.5 rounded">
-                    {"{{stripe.currency}}"} - Payment currency
-                  </code>
-                </li>
-                <li>
-                  <code className="bg-background px-1 py-0.5 rounded">
-                    {"{{stripe.customerId}}"} - Customer ID
-                  </code>
-                </li>
-                <li>
-                  <code className="bg-background px-1 py-0.5 rounded">
-                    {"{{json stripe}}"} - Full event data as json
-                  </code>
-                </li>
-                <li>
-                  <code className="bg-background px-1 py-0.5 rounded">
-                    {"{{stripe.eventType}}"} - Event type (e.g., payment_intent.succeeded)
-                  </code>
-                </li>
-            </ul>
-          </div>
+          <VariableList variables={VARIABLES} />
         </div>
       </DialogContent>
     </Dialog>

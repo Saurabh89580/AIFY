@@ -1,46 +1,58 @@
-import { sendWorkflowExecution } from "@/inngest/util";
-import { type NextRequest,NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
+import z from "zod";
+import { NodeType } from "@/generated/prisma";
+import { sendWorkflowExecution } from "@/inngest/send";
+import prisma from "@/lib/db";
+import { isValidFormToken } from "@/lib/webhooks/form-token";
+
+const submissionSchema = z.looseObject({
+  formId: z.string().optional(),
+  formTitle: z.string().optional(),
+  responseId: z.string().optional(),
+  timestamp: z.string().optional(),
+  respondentEmail: z.string().nullish(),
+  responses: z.record(z.string(), z.unknown()).default({}),
+});
+
+const reject = (status: number, error: string) =>
+  NextResponse.json({ success: false, error }, { status });
 
 export async function POST(request: NextRequest) {
-    try{
-        const url = new URL(request.url);
-        const workflowId = url.searchParams.get("workflowId");
+  const workflowId = request.nextUrl.searchParams.get("workflowId");
+  const token = request.nextUrl.searchParams.get("token");
+  if (!workflowId || !isValidFormToken(workflowId, token)) {
+    return reject(401, "Invalid webhook URL");
+  }
 
-        if(!workflowId){
-            return NextResponse.json(
-                { success:false , error: "Missing required query parameter: workflowId" },
-                { status: 400 },
-            );
-        };
-        const body = await request.json();
-        const formData={
-            formId: body.formId,
-            formTitle:body.formTitle,
-            responseId:body.responseId,
-            timestamp:body.timestamp,
-            respondentEmail:body.respondentEmail,
-            responses:body.responses,
-            raw: body,
-        };
+  const trigger = await prisma.node.findFirst({
+    where: { workflowId, type: NodeType.GOOGLE_FORM_TRIGGER },
+    select: { id: true },
+  });
+  if (!trigger) return reject(404, "This workflow has no Google Form trigger");
 
-        await sendWorkflowExecution({
-            workflowId,
-            initialData:{
-                googleForm:formData,
+  const body = await request.json().catch(() => null);
+  const submission = submissionSchema.safeParse(body);
+  if (!submission.success) return reject(400, "Invalid form submission");
 
-            },
-        })
-
-        return NextResponse.json(
-            { success: true },
-            { status: 200 },
-        );
-        
-    } catch(error){
-        console.error("Google Form webhook error:", error);
-        return NextResponse.json(
-            { success:false , error: "Failed to process Google Form submission" },
-            { status: 500 },
-        );
-    }
+  const { formId, formTitle, responseId, timestamp, respondentEmail } =
+    submission.data;
+  await sendWorkflowExecution(
+    {
+      workflowId,
+      triggerType: NodeType.GOOGLE_FORM_TRIGGER,
+      initialData: {
+        googleForm: {
+          formId,
+          formTitle,
+          responseId,
+          timestamp,
+          respondentEmail,
+          responses: submission.data.responses,
+          raw: body,
+        },
+      },
+    },
+    responseId && `google-form-${workflowId}-${responseId}`,
+  );
+  return NextResponse.json({ success: true });
 }

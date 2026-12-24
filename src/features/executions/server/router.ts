@@ -1,12 +1,9 @@
-import prisma from "@/lib/db";
-import {
-  createTRPCRouter,
-  protectedProcedure,
-} from "@/trpc/init";
 import z from "zod";
 import { PAGINATION } from "@/configs/constants";
+import prisma from "@/lib/db";
+import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 
-export const excutionsRouter = createTRPCRouter({
+export const executionsRouter = createTRPCRouter({
   getOne: protectedProcedure
     .input(z.object({ id: z.string() }))
     .query(({ ctx, input }) => {
@@ -16,6 +13,7 @@ export const excutionsRouter = createTRPCRouter({
           workflow: {
             select: { id: true, name: true },
           },
+          nodeRuns: { orderBy: { position: "asc" } },
         },
       });
     }),
@@ -28,7 +26,7 @@ export const excutionsRouter = createTRPCRouter({
           .min(PAGINATION.MIN_PAGE_SIZE)
           .max(PAGINATION.MAX_PAGE_SIZE)
           .default(PAGINATION.DEFAULT_PAGE_SIZE),
-      })
+      }),
     )
     .query(async ({ ctx, input }) => {
       const { page, pageSize } = input;
@@ -38,8 +36,8 @@ export const excutionsRouter = createTRPCRouter({
           take: pageSize,
           where: {
             workflow: {
-            userId: ctx.auth.user.id,
-            }
+              userId: ctx.auth.user.id,
+            },
           },
           orderBy: {
             startedAt: "desc",
@@ -72,5 +70,4 @@ export const excutionsRouter = createTRPCRouter({
         hasPreviousPage,
       };
     }),
-    
 });

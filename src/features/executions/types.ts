@@ -1,19 +1,15 @@
-import type { Realtime } from "@inngest/realtime";
-import type { GetStepTools,Inngest } from "inngest";
+import type { NodeResult, WorkflowContext } from "./engine/run-plan";
 
-export type WorkflowContext = Record<string, unknown>;
+export type { NodeResult, WorkflowContext };
 
-export type StepTools=GetStepTools<Inngest.Any>;
+export interface NodeExecutorParams {
+  data: Record<string, unknown>;
+  userId: string;
+  context: WorkflowContext;
+}
 
-export interface NodeExecutorParams <TData = Record<string, unknown>> {
-    data:TData;
-    nodeId:string;
-    userId:string;
-    context:WorkflowContext;
-    step:StepTools
-    publish: Realtime.PublishFn;
-};
-
-export type NodeExecutor <TData=Record<string, unknown>> = (
-    params:NodeExecutorParams<TData>,
-)=>Promise<WorkflowContext>; 
+/**
+ * Does the work of one node. Status updates, retries and logging are handled by
+ * the workflow function. Throw NonRetriableError when a retry can't help.
+ */
+export type NodeExecutor = (params: NodeExecutorParams) => Promise<NodeResult>;

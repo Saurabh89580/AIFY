@@ -1,73 +1,32 @@
 "use client";
-import { useReactFlow, type Node, type NodeProps } from "@xyflow/react";
+
+import type { Node, NodeProps } from "@xyflow/react";
 import { memo, useState } from "react";
+import { useUpdateNodeData } from "@/features/editor/hooks/use-update-node-data";
 import { BaseExecutionNode } from "../base-execution-node";
-import { DiscordDialog, DiscordFormValues } from "./dialog";
-import { useNodeStatus } from "../../hooks/use-node-status";
-import { fetchDiscordRealtimeToken } from "./action";
-import { DISCORD_CHANNEL_NAME } from "@/inngest/channels/discord";
+import { DiscordDialog, type DiscordFormValues } from "./dialog";
 
-type DiscordNodeData = {
-  webhookUrl?: string;
-  content?: string;
-  username?: string;
-};
+type DiscordNodeProps = NodeProps<Node<Partial<DiscordFormValues>>>;
 
-type DiscordNodeType = Node<DiscordNodeData>;
+export const DiscordNode = memo((props: DiscordNodeProps) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const updateData = useUpdateNodeData(props.id);
 
-export const DiscordNode = memo(
-  (props: NodeProps<DiscordNodeType>) => {
-    const [dialogOpen,setDialogOpen] = useState(false);
-    const { setNodes } = useReactFlow();
-    
-    const nodeStatus = useNodeStatus({
-      nodeId: props.id,
-      channel: DISCORD_CHANNEL_NAME,
-      topic: "status",
-      refreshToken: fetchDiscordRealtimeToken,
-    });  
-    const handleOpenSettings = () => setDialogOpen(true);
-    
-    const handleSubmit=(value: DiscordFormValues)=>{
-      setNodes((nodes) =>nodes.map((node) => {
-        if (node.id === props.id) {
-          return{
-            ...node,
-            data: {
-              ...node.data,
-              ...value,
-            },
-          };
-        }
-        return node;
-          }));
-    };
-
-    const nodeData = props.data;
-    const description = nodeData?.content
-      ? `Send: ${nodeData.content.slice(0,50)}...`
-      : "Not configured";
-    
-    return (
-      <>
-      <DiscordDialog 
-      open={dialogOpen} 
-      onOpenChange={setDialogOpen} 
-      onSubmit={handleSubmit}
-      defaultValues={nodeData}
+  return (
+    <>
+      <DiscordDialog
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        onSubmit={updateData}
+        defaultValues={props.data}
       />
       <BaseExecutionNode
-      {...props}
-      id={props.id}
-      icon="/logos/discord.svg"
-      name="Discord"
-      status={nodeStatus}
-      description={description}
-      onSettings={handleOpenSettings}
-      onDoubleClick={handleOpenSettings}
+        {...props}
+        description={props.data.content || "Not configured"}
+        onSettings={() => setIsOpen(true)}
       />
-      </>
-    );
-  });
+    </>
+  );
+});
 
 DiscordNode.displayName = "DiscordNode";

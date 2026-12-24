@@ -1,38 +1,35 @@
-import { forwardRef, HTMLAttributes, type ComponentProps } from "react";
-import { cn } from "@/lib/utils";
-import { NodeStatus } from "./node-status-indicator";
 import { CheckCircle2Icon, Loader2Icon, XCircleIcon } from "lucide-react";
+import { type ComponentProps, forwardRef, type HTMLAttributes } from "react";
+import { cn } from "@/lib/utils";
+import type { NodeStatus } from "./node-status-indicator";
 
 interface BaseNodeProps extends HTMLAttributes<HTMLDivElement> {
-  status?:NodeStatus;
+  status?: NodeStatus;
 }
 
-export const BaseNode=forwardRef<
-HTMLDivElement,
-BaseNodeProps
->(({ className,status, ...props }, ref) => (
-    
+export const BaseNode = forwardRef<HTMLDivElement, BaseNodeProps>(
+  ({ className, status, ...props }, ref) => (
     <div
-    ref={ref}
+      ref={ref}
       className={cn(
         "relative rounded-sm border border-muted-foreground bg-card text-card-foreground hover:bg-accent",
-        className, 
+        className,
       )}
-      tabIndex={0}
       {...props}
     >
       {props.children}
       {status === "error" && (
-          <XCircleIcon className="size-2 text-red-600/50 absolute right-0.5 bottom-0.5 stroke-3"/>
+        <XCircleIcon className="size-2 text-red-600/50 absolute right-0.5 bottom-0.5 stroke-3" />
       )}
       {status === "success" && (
-          <CheckCircle2Icon className="size-2 text-green-600/50 absolute right-0.5 bottom-0.5 stroke-3"/>
+        <CheckCircle2Icon className="size-2 text-green-600/50 absolute right-0.5 bottom-0.5 stroke-3" />
       )}
       {status === "loading" && (
-          <Loader2Icon className="size-2 text-blue-600/50 absolute -right-0.5 -bottom-0.5 stroke-3 animate-spin"/>
+        <Loader2Icon className="size-2 text-blue-600/50 absolute -right-0.5 -bottom-0.5 stroke-3 animate-spin" />
       )}
     </div>
-));
+  ),
+);
 
 BaseNode.displayName = "BaseNode";
 

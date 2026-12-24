@@ -1,52 +1,37 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import type z from "zod";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import {
   Form,
+  FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
-  FormDescription,
-  FormControl,
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { zodResolver } from "@hookform/resolvers/zod";
-import z from "zod";
-import { useForm } from "react-hook-form";
-import { Button } from "@/components/ui/button";
-import { useEffect } from "react";
+import { discordSchema } from "../../lib/schemas";
 
-const formSchema = z.object({
-  variableName: z
-    .string()
-    .min(1, { message: "Variable name is required" })
-    .regex(/^[A-Za-z_$][A-Za-z0-9_$]*$/, {
-      message:
-        "Variable name must start with a letter or underscore and contain only letters, numbers, and underscores",
-    }),
-    username: z.string().optional(),
-    content: z
-    .string()
-    .min(1, { message: "Content is required" })
-    .max(2000, "Content must be at most 2000 characters"),
-    webhookUrl: z.string().min(1,"Webhook URL is required"),
-});
-
-export type DiscordFormValues = z.infer<typeof formSchema>;
+export type DiscordFormValues = z.infer<typeof discordSchema>;
 
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (value: z.infer<typeof formSchema>) => void;
+  onSubmit: (value: z.infer<typeof discordSchema>) => void;
   defaultValues?: Partial<DiscordFormValues>;
 }
 
@@ -56,9 +41,8 @@ export const DiscordDialog = ({
   onSubmit,
   defaultValues = {},
 }: Props) => {
-
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+  const form = useForm<z.infer<typeof discordSchema>>({
+    resolver: zodResolver(discordSchema),
     defaultValues: {
       variableName: defaultValues.variableName || "",
       username: defaultValues.username || "",
@@ -79,16 +63,16 @@ export const DiscordDialog = ({
     }
   }, [open, defaultValues, form]);
 
-  const watchVariableName = form.watch("variableName") || "myDiscord ";
+  const watchVariableName = form.watch("variableName") || "myDiscord";
 
-  const handleSubmit = (values: z.infer<typeof formSchema>) => {
+  const handleSubmit = (values: z.infer<typeof discordSchema>) => {
     onSubmit(values);
     onOpenChange(false);
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="max-h-[90svh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Discord Configuration</DialogTitle>
           <DialogDescription>
@@ -110,31 +94,33 @@ export const DiscordDialog = ({
                     <Input placeholder="myDiscord" {...field} />
                   </FormControl>
                   <FormDescription>
-                    Use this name to reference the result in other nodes:{""}
-                    {`{{${watchVariableName}.text}}`}
+                    Use this name to reference the result in other nodes:{" "}
+                    {`{{${watchVariableName}.messageContent}}`}
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
             />
             <FormField
-                control={form.control}
-                name="webhookUrl"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Webhook URL</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="https://discord.com/api/webhooks/..."  {...field} />
-                    </FormControl>
-                    <FormDescription>
-                      Get this URL from your Discord channel's webhook settings.
-                    </FormDescription>
+              control={form.control}
+              name="webhookUrl"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Webhook URL</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="https://discord.com/api/webhooks/..."
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    Get this URL from your Discord channel's webhook settings.
+                  </FormDescription>
 
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <FormField
               control={form.control}
               name="content"
@@ -143,38 +129,36 @@ export const DiscordDialog = ({
                   <FormLabel>Message Content</FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder="You are a helpful assistant."
+                      placeholder="New order: {{stripe.amount}} {{stripe.currency}}"
                       className="min-h-[80px] font-mono text-sm"
                       {...field}
                     />
                   </FormControl>
                   <FormDescription>
-                    Set the behaviour of the assistant. Use {"{{variables}}"}{" "}
-                    for simple values or {"{{json.variable}}"} to stringify
-                    objects.
+                    The message to send. Use {"{{variables}}"} for simple values
+                    or {"{{json variable}}"} to stringify objects.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
             />
             <FormField
-                control={form.control}
-                name="username"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Bot username (optional)</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="BotUsername"  {...field} />
-                    </FormControl>
-                    <FormDescription>
-                      The username that will appear as the sender of the message.
-                    </FormDescription>
+              control={form.control}
+              name="username"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Bot username (optional)</FormLabel>
+                  <FormControl>
+                    <Input placeholder="BotUsername" {...field} />
+                  </FormControl>
+                  <FormDescription>
+                    The username that will appear as the sender of the message.
+                  </FormDescription>
 
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <DialogFooter className="mt-4">
               <Button type="submit">Save</Button>
             </DialogFooter>

@@ -7,9 +7,11 @@ import {
   LogOutIcon,
   StarIcon,
 } from "lucide-react";
-import Link from "next/link";
+import { motion } from "motion/react";
 import Image from "next/image";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { ThemeToggle } from "@/components/theme-toggle";
 import {
   Sidebar,
   SidebarContent,
@@ -21,11 +23,8 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { title } from "process";
-import { Span } from "next/dist/trace";
-import { use } from "react";
+import { useHasActiveSubscription } from "@/features/subscriptions/hooks/use-subscriptions";
 import { authClient } from "@/lib/auth-client";
-import { useHasActivateSubscription } from "@/features/subscriptions/hooks/use-subscriptions";
 
 const menuItems = [
   {
@@ -38,24 +37,24 @@ const menuItems = [
   },
 ];
 
-export const AppSideBar = () => {
+export const AppSideBar = ({
+  isBillingEnabled,
+}: {
+  isBillingEnabled: boolean;
+}) => {
   const router = useRouter();
   const pathname = usePathname();
-  const {hasActiveSubscription,isLoading} = useHasActivateSubscription();
+  const { hasActiveSubscription, isLoading } =
+    useHasActiveSubscription(isBillingEnabled);
 
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
         <SidebarMenuItem>
           <SidebarMenuButton asChild className="gap-x-4 h-10 px-4">
-            <Link href="/" prefetch>
-              <Image
-                src="/logos/logo.svg"
-                alt="Aify Logo"
-                width={30}
-                height={30}
-              />
-              <span className="font-semibold text-lg">Aify</span>
+            <Link href="/workflows" prefetch>
+              <Image src="/logos/icon.svg" alt="" width={30} height={30} />
+              <span className="font-semibold text-lg">AIFY</span>
             </Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
@@ -64,70 +63,87 @@ export const AppSideBar = () => {
         {menuItems.map((group) => (
           <SidebarGroup key={group.title}>
             <SidebarGroupContent>
-                <SidebarMenu>   
-              {group.items.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton
-                    tooltip={item.title}
-                    isActive={
-                      item.url === "/"
-                        ? pathname === "/"
-                        : pathname.startsWith(item.url)
-                    }
-                    asChild
-                    className="gap-x-4 h-10 px-4"
-                  >
-                    <Link href={item.url} prefetch>
-                      <item.icon className="w-5 h-5" />
-                      <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
+              <SidebarMenu>
+                {group.items.map((item) => (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton
+                      tooltip={item.title}
+                      isActive={pathname.startsWith(item.url)}
+                      asChild
+                      className="relative h-10 gap-x-4 px-4 data-[active=true]:bg-transparent"
+                    >
+                      <Link href={item.url} prefetch>
+                        {pathname.startsWith(item.url) && (
+                          <motion.span
+                            layoutId="active-page"
+                            className="absolute inset-0 rounded-md bg-sidebar-accent"
+                            transition={{
+                              type: "spring",
+                              stiffness: 500,
+                              damping: 38,
+                            }}
+                          />
+                        )}
+                        <item.icon className="relative w-5 h-5" />
+                        <span className="relative">{item.title}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
         ))}
       </SidebarContent>
-        <SidebarFooter>
-            <SidebarMenu>
-              {!hasActiveSubscription && !isLoading && (
-                <SidebarMenuItem>
-                    <SidebarMenuButton
-                        tooltip="Upgrade to Pro"
-                        className="gap-x-4 h-10 px-4"
-                        onClick={() =>authClient.checkout({slug: "pro" })}>
-                            <StarIcon className="h-4 w-4"/>
-                            <span>Upgrade to Pro</span>
-                    </SidebarMenuButton>
-                </SidebarMenuItem>
-              )}
-                <SidebarMenuItem>
-                    <SidebarMenuButton
-                        tooltip="Billing Portal"
-                        className="gap-x-4 h-10 px-4"
-                        onClick={() => authClient.customer.portal()}>
-                            <CreditCardIcon className="h-4 w-4"/>
-                            <span>Billing Portal</span>
-                    </SidebarMenuButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                    <SidebarMenuButton
-                        tooltip="Logout"
-                        className="gap-x-4 h-10 px-4"
-                        onClick={() => authClient.signOut({
-                            fetchOptions:{
-                                onSuccess: () => {
-                                    router.push("/login");
-                                }
-                            }
-                        })}>
-                            <LogOutIcon className="h-4 w-4"/>
-                            <span>Logout</span>
-                    </SidebarMenuButton>
-                </SidebarMenuItem>
-            </SidebarMenu>
-        </SidebarFooter>    
+      <SidebarFooter>
+        <SidebarMenu>
+          {isBillingEnabled && !hasActiveSubscription && !isLoading && (
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                tooltip="Upgrade to Pro"
+                className="gap-x-4 h-10 px-4"
+                onClick={() => authClient.checkout({ slug: "pro" })}
+              >
+                <StarIcon className="h-4 w-4" />
+                <span>Upgrade to Pro</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
+          {isBillingEnabled && (
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                tooltip="Billing"
+                className="gap-x-4 h-10 px-4"
+                onClick={() => authClient.customer.portal()}
+              >
+                <CreditCardIcon className="h-4 w-4" />
+                <span>Billing</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
+          <SidebarMenuItem>
+            <ThemeToggle />
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              tooltip="Log out"
+              className="gap-x-4 h-10 px-4"
+              onClick={() =>
+                authClient.signOut({
+                  fetchOptions: {
+                    onSuccess: () => {
+                      router.push("/login");
+                    },
+                  },
+                })
+              }
+            >
+              <LogOutIcon className="h-4 w-4" />
+              <span>Log out</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
     </Sidebar>
   );
 };

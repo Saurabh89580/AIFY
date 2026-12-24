@@ -1,7 +1,7 @@
 "use client";
 import { formatDistanceToNow } from "date-fns";
 import {
-    EmptyView,
+  EmptyView,
   EntityContainer,
   EntityHeader,
   EntityItem,
@@ -10,33 +10,30 @@ import {
   ErrorView,
   LoadingView,
 } from "@/components/entity-components";
-import {
-  useSuspenseExecutions,
-} from "../hooks/use-executions";
-import { useExecutionsParams } from "../hooks/use-executions-params";
 import type { Execution } from "@/generated/prisma/client";
-import { ExecutionStatus } from "@/generated/prisma";
-import { CheckCircle2Icon, ClockIcon, Loader2Icon, XCircleIcon } from "lucide-react";
+import { useSuspenseExecutions } from "../hooks/use-executions";
+import { useExecutionsParams } from "../hooks/use-executions-params";
+import { formatDuration } from "../lib/format-duration";
+import { ExecutionStatusIcon, formatStatus } from "./execution-status";
 
 export const ExecutionsList = () => {
   const executions = useSuspenseExecutions();
 
-  return(
+  return (
     <EntityList
-        items={executions.data.items}
-        getKey={(execution) => execution.id}
-        renderItem={(execution)=><ExecutionItem data={execution}/>}
-        emptyView={<ExecutionsEmpty/>}
+      items={executions.data.items}
+      getKey={(execution) => execution.id}
+      renderItem={(execution) => <ExecutionItem data={execution} />}
+      emptyView={<ExecutionsEmpty />}
     />
-  )
+  );
 };
 
 export const ExecutionsHeader = () => {
-
   return (
-      <EntityHeader
-        title="Executions"
-        description="create and manage your executions"
+    <EntityHeader
+      title="Executions"
+      description="Every run of your workflows, newest first."
     />
   );
 };
@@ -76,62 +73,46 @@ export const ExecutionsLoading = () => {
 
 export const ExecutionsError = () => {
   return <ErrorView message="Error loading executions" />;
-};  
+};
 
 export const ExecutionsEmpty = () => {
   return (
-        <EmptyView
-        message="You haven't created any executions yet. 
-        Get started by running your first workflow."
+    <EmptyView
+      message="Nothing has run yet. 
+        Open a workflow and execute it to see the run here."
     />
   );
 };
 
-const getStatusIcon = (status: ExecutionStatus) => {
-  switch (status) {
-    case ExecutionStatus.SUCCESS:
-      return <CheckCircle2Icon className="size-5 text-green-500" />;
-    case ExecutionStatus.FAILED:
-      return <XCircleIcon className="size-5 text-red-500" />;
-    case ExecutionStatus.RUNNING:
-      return <Loader2Icon className="size-5 text-blue-500 animate-spin" />;
-    default:
-      return <ClockIcon className="size-5 text-gray-500" />;
-  }
-}
-
-const formatStatus=(status:ExecutionStatus)=>{
-  return status.charAt(0) + status.slice(1).toLowerCase();
-};
-
-export const ExecutionItem=({
+export const ExecutionItem = ({
   data,
 }: {
   data: Execution & {
-    workflow:{
-      id:string;
-      name:string;
+    workflow: {
+      id: string;
+      name: string;
     };
   };
-})=>{
-  const duration = data.finishedAt ? Math.round((new Date(data.finishedAt).getTime() - new Date(data.startedAt).getTime()) / 1000) + " seconds" : null;
+}) => {
+  const duration =
+    data.finishedAt && formatDuration(data.startedAt, data.finishedAt);
   const subtitle = (
     <>
       {data.workflow.name} &bull; Started{" "}
-      {formatDistanceToNow(data.startedAt ,{ addSuffix: true })}
-      {duration !== null && <> &bull; Took {duration}</>}
+      {formatDistanceToNow(data.startedAt, { addSuffix: true })}
+      {duration && <> &bull; Took {duration}</>}
     </>
-  )
-    return(
-        <EntityItem
-        href={`/executions/${data.id}`}
-        title={formatStatus(data.status)}
-        subtitle={subtitle}
-        image={
-            <div className="size-8 flex items-center justify-center">
-              {getStatusIcon(data.status)}
-            </div>
-        }
-        />
-    )
+  );
+  return (
+    <EntityItem
+      href={`/executions/${data.id}`}
+      title={formatStatus(data.status)}
+      subtitle={subtitle}
+      image={
+        <div className="size-8 flex items-center justify-center">
+          <ExecutionStatusIcon status={data.status} />
+        </div>
+      }
+    />
+  );
 };

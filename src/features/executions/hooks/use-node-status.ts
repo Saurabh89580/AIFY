@@ -1,51 +1,54 @@
-import type { Realtime } from "@inngest/realtime";
 import { useInngestSubscription } from "@inngest/realtime/hooks";
-import { useEffect, useState } from "react";
-import { NodeStatus } from "@/components/react-flow/node-status-indicator";
+import { atom, useAtomValue, useSetAtom } from "jotai";
+import { selectAtom } from "jotai/utils";
+import { useCallback, useEffect, useMemo } from "react";
+import type { NodeStatus } from "@/components/react-flow/node-status-indicator";
+import { fetchWorkflowStatusToken } from "../actions";
 
-interface UseNodeStatusOptions {
-  nodeId: string;
-  channel: string;
-  topic: string;
-  refreshToken: () => Promise<Realtime.Subscribe.Token>;
+interface RunStatuses {
+  executionId: string | null;
+  nodes: Record<string, NodeStatus>;
 }
 
-export function useNodeStatus({
-  nodeId,
-  channel,
-  topic,
-  refreshToken,
-}: UseNodeStatusOptions) {
-  const [status, setStatus] = useState<NodeStatus>("initial");
+const noStatuses: RunStatuses = { executionId: null, nodes: {} };
 
-  const { data } = useInngestSubscription({
+/** Node statuses of the latest run of the workflow that is open. */
+export const runStatusesAtom = atom<RunStatuses>(noStatuses);
+
+/** Keeps `runStatusesAtom` up to date. Use once per open workflow. */
+export const useWorkflowStatusSubscription = (workflowId: string) => {
+  const setStatuses = useSetAtom(runStatusesAtom);
+  const refreshToken = useCallback(
+    () => fetchWorkflowStatusToken(workflowId),
+    [workflowId],
+  );
+  const { freshData } = useInngestSubscription({
     refreshToken,
-    enabled: true,
+    key: workflowId,
   });
 
   useEffect(() => {
-    if (!data?.length) {
-      return;
-    }
+    if (!freshData.length) return;
+    setStatuses((current) => {
+      let next = current;
+      for (const message of freshData) {
+        if (message.kind !== "data") continue;
+        const { executionId, nodeId, status } = message.data;
+        const nodes = next.executionId === executionId ? next.nodes : {};
+        next = { executionId, nodes: { ...nodes, [nodeId]: status } };
+      }
+      return next;
+    });
+  }, [freshData, setStatuses]);
 
-    const latestMessage = data.filter((msg) => 
-        msg.kind === "data" && 
-        msg.channel === channel && 
-        msg.topic === topic &&
-        msg.data.nodeId === nodeId,
-    )
-    .sort((a,b)=>{
-        if(a.kind === "data" && b.kind === "data"){
-            return (
-                new  Date(b.createdAt).getTime()-new Date(a.createdAt).getTime()
-            );
-        }
-        return 0;
-    })[0];
-    if (latestMessage?.kind === "data") {;
-      setStatus(latestMessage.data.status as NodeStatus);
-    }
-  }, [data, channel, topic, nodeId]);
+  useEffect(() => () => setStatuses(noStatuses), [setStatuses]);
+};
 
-  return status;
-}
+export const useNodeStatus = (nodeId: string): NodeStatus =>
+  useAtomValue(
+    useMemo(
+      () =>
+        selectAtom(runStatusesAtom, ({ nodes }) => nodes[nodeId] ?? "initial"),
+      [nodeId],
+    ),
+  );

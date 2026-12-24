@@ -1,27 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { authClient } from "@/lib/auth-client";
 
-export const useSubscription=()=>{
-    return useQuery({
-        queryKey:["subscription"],
-        queryFn: async ()=>{
-            const {data} = await authClient.customer.state();
-            return data;
-        },
-    });
+export const useHasActiveSubscription = (isBillingEnabled: boolean) => {
+  const { data, isLoading } = useQuery({
+    queryKey: ["subscription"],
+    queryFn: async () => (await authClient.customer.state()).data,
+    enabled: isBillingEnabled,
+  });
+  return {
+    hasActiveSubscription: Boolean(data?.active_subscriptions?.length),
+    isLoading,
+  };
 };
-
-export const useHasActivateSubscription=()=>{   
-    const {data:customerState,isLoading,...rest} = useSubscription();
-    const hasActiveSubscription = 
-    customerState?.activeSubscriptions &&
-    customerState.activeSubscriptions.length > 0;
-
-    return {
-        hasActiveSubscription,
-        subscription: customerState?.activeSubscriptions?.[0],
-        isLoading,
-        ...rest
-    }
-}
-

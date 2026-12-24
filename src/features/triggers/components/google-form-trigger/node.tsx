@@ -1,38 +1,19 @@
-import { NodeProps } from "@xyflow/react";
+"use client";
+
+import type { NodeProps } from "@xyflow/react";
 import { memo, useState } from "react";
-import { BaseTriggerNode } from "../base-trigger-node";
+import { BaseExecutionNode } from "@/features/executions/components/base-execution-node";
 import { GoogleFormTriggerDialog } from "./dialog";
-import { useNodeStatus } from "@/features/executions/hooks/use-node-status";
-import { GOOGLE_FORM_TRIGGER_CHANNEL_NAME } from "@/inngest/channels/google-form-trigger";
-import { fetchGoogleFormTriggerRealtimeToken } from "./action";
 
-export const GoogleFormTrigger = memo((props: NodeProps) => {
-    const [dialogOpen, setDialogOpen] = useState(false);
+export const GoogleFormTriggerNode = memo((props: NodeProps) => {
+  const [isOpen, setIsOpen] = useState(false);
 
-    const nodeStatus = useNodeStatus({
-        nodeId: props.id,
-        channel: GOOGLE_FORM_TRIGGER_CHANNEL_NAME, 
-        topic: "status",
-        refreshToken: fetchGoogleFormTriggerRealtimeToken,
-    });
-
-    const handleOpenSettings = () => setDialogOpen(true);
-    return (
-        <>
-        <GoogleFormTriggerDialog 
-        open={dialogOpen} 
-        onOpenChange={setDialogOpen}
-        />
-
-        <BaseTriggerNode
-        {...props}
-        icon="/logos/googleform.svg"
-        name="Google Form"
-        description="When form is submitted"
-        status={nodeStatus} 
-        onSettings={handleOpenSettings} 
-        onDoubleClick={handleOpenSettings} 
-        />
-        </>
-    );
+  return (
+    <>
+      <GoogleFormTriggerDialog open={isOpen} onOpenChange={setIsOpen} />
+      <BaseExecutionNode {...props} onSettings={() => setIsOpen(true)} />
+    </>
+  );
 });
+
+GoogleFormTriggerNode.displayName = "GoogleFormTriggerNode";

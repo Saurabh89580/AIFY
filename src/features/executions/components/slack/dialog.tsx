@@ -1,50 +1,37 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import type z from "zod";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import {
   Form,
+  FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
-  FormDescription,
-  FormControl,
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { zodResolver } from "@hookform/resolvers/zod";
-import z from "zod";
-import { useForm } from "react-hook-form";
-import { Button } from "@/components/ui/button";
-import { useEffect } from "react";
+import { slackSchema } from "../../lib/schemas";
 
-const formSchema = z.object({
-  variableName: z
-    .string()
-    .min(1, { message: "Variable name is required" })
-    .regex(/^[A-Za-z_$][A-Za-z0-9_$]*$/, {
-      message:
-        "Variable name must start with a letter or underscore and contain only letters, numbers, and underscores",
-    }),
-    content: z
-    .string()
-    .min(1, { message: "Content is required" }),
-    webhookUrl: z.string().min(1,"Webhook URL is required"),
-});
-
-export type SlackFormValues = z.infer<typeof formSchema>;
+export type SlackFormValues = z.infer<typeof slackSchema>;
 
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (value: z.infer<typeof formSchema>) => void;
+  onSubmit: (value: z.infer<typeof slackSchema>) => void;
   defaultValues?: Partial<SlackFormValues>;
 }
 
@@ -54,9 +41,8 @@ export const SlackDialog = ({
   onSubmit,
   defaultValues = {},
 }: Props) => {
-
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+  const form = useForm<z.infer<typeof slackSchema>>({
+    resolver: zodResolver(slackSchema),
     defaultValues: {
       variableName: defaultValues.variableName || "",
       content: defaultValues.content || "",
@@ -75,16 +61,16 @@ export const SlackDialog = ({
     }
   }, [open, defaultValues, form]);
 
-  const watchVariableName = form.watch("variableName") || "mySlack ";
+  const watchVariableName = form.watch("variableName") || "mySlack";
 
-  const handleSubmit = (values: z.infer<typeof formSchema>) => {
+  const handleSubmit = (values: z.infer<typeof slackSchema>) => {
     onSubmit(values);
     onOpenChange(false);
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="max-h-[90svh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Slack Configuration</DialogTitle>
           <DialogDescription>
@@ -106,33 +92,33 @@ export const SlackDialog = ({
                     <Input placeholder="mySlack" {...field} />
                   </FormControl>
                   <FormDescription>
-                    Use this name to reference the result in other nodes:{""}
-                    {`{{${watchVariableName}.text}}`}
+                    Use this name to reference the result in other nodes:{" "}
+                    {`{{${watchVariableName}.messageContent}}`}
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
             />
             <FormField
-                control={form.control}
-                name="webhookUrl"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Webhook URL</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="https://discord.com/api/webhooks/..."  {...field} />
-                    </FormControl>
-                    <FormDescription>
-                      Get this URL from your Slack channel's workplace settings.
-                    </FormDescription>
-                    <FormDescription>
-                      Make sure the key is 'content'
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              control={form.control}
+              name="webhookUrl"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Webhook URL</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="https://discord.com/api/webhooks/..."
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    Create an incoming webhook, or a workflow that starts from a
+                    webhook, in Slack.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <FormField
               control={form.control}
               name="content"
@@ -141,15 +127,14 @@ export const SlackDialog = ({
                   <FormLabel>Message Content</FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder="You are a helpful assistant."
+                      placeholder="New order: {{stripe.amount}} {{stripe.currency}}"
                       className="min-h-[80px] font-mono text-sm"
                       {...field}
                     />
                   </FormControl>
                   <FormDescription>
-                    Set the behaviour of the assistant. Use {"{{variables}}"}{" "}
-                    for simple values or {"{{json.variable}}"} to stringify
-                    objects.
+                    The message to send. Use {"{{variables}}"} for simple values
+                    or {"{{json variable}}"} to stringify objects.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>

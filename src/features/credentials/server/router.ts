@@ -1,40 +1,40 @@
-import { generateSlug } from "random-word-slugs";
-import prisma from "@/lib/db";
-import {
-  createTRPCRouter,
-  premiumProcedure,
-  protectedProcedure,
-} from "@/trpc/init";
 import z from "zod";
 import { PAGINATION } from "@/configs/constants";
 import { CredentialType } from "@/generated/prisma";
+import prisma from "@/lib/db";
 import { encrypt } from "@/lib/encryption";
+import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
+
+/** Secrets never leave the server, not even encrypted. */
+const omit = { value: true } as const;
 
 export const credentialsRouter = createTRPCRouter({
-  
-  create: premiumProcedure
-  .input(
-    z.object({
-      name:z.string().min(1,"Name is required"),
-      type:z.enum(CredentialType),
-      value:z.string().min(1,"Value is required"),
-    }))
-  .mutation(async ({ ctx, input }) => {
-    const {name,type,value}=input;
+  create: protectedProcedure
+    .input(
+      z.object({
+        name: z.string().min(1, "Name is required"),
+        type: z.enum(CredentialType),
+        value: z.string().min(1, "Value is required"),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const { name, type, value } = input;
 
-    return prisma.credential.create({
-      data: {
-        name,
-        userId: ctx.auth.user.id,
-        type,
-        value:encrypt(value),
-      },
-    });
-  }),
+      return prisma.credential.create({
+        omit,
+        data: {
+          name,
+          userId: ctx.auth.user.id,
+          type,
+          value: encrypt(value),
+        },
+      });
+    }),
   remove: protectedProcedure
     .input(z.object({ id: z.string() }))
     .mutation(({ ctx, input }) => {
       return prisma.credential.delete({
+        omit,
         where: {
           id: input.id,
           userId: ctx.auth.user.id,
@@ -43,32 +43,36 @@ export const credentialsRouter = createTRPCRouter({
     }),
   update: protectedProcedure
     .input(
-      z.object({ 
+      z.object({
         id: z.string(),
         name: z.string().min(1, "Name is required"),
         type: z.enum(CredentialType),
-        value: z.string().min(1, "Value is required"),
-    }))
+        /** Left out to keep the saved value. */
+        value: z.string().min(1).optional(),
+      }),
+    )
     .mutation(({ ctx, input }) => {
-      const {id,name,type,value}=input;
-      
+      const { id, name, type, value } = input;
+
       return prisma.credential.update({
-        where:{
+        omit,
+        where: {
           id,
-          userId:ctx.auth.user.id,
+          userId: ctx.auth.user.id,
         },
-        data:{
+        data: {
           name,
           type,
-          value:encrypt(value),
-        }
+          value: value === undefined ? undefined : encrypt(value),
+        },
       });
     }),
   getOne: protectedProcedure
     .input(z.object({ id: z.string() }))
     .query(({ ctx, input }) => {
       return prisma.credential.findUniqueOrThrow({
-        where: { id: input.id, userId: ctx.auth.user.id,},
+        omit,
+        where: { id: input.id, userId: ctx.auth.user.id },
       });
     }),
   getMany: protectedProcedure
@@ -81,12 +85,13 @@ export const credentialsRouter = createTRPCRouter({
           .max(PAGINATION.MAX_PAGE_SIZE)
           .default(PAGINATION.DEFAULT_PAGE_SIZE),
         search: z.string().default(""),
-      })
+      }),
     )
     .query(async ({ ctx, input }) => {
       const { page, pageSize, search } = input;
       const [items, totalCount] = await Promise.all([
         prisma.credential.findMany({
+          omit,
           skip: (page - 1) * pageSize,
           take: pageSize,
           where: {
@@ -124,19 +129,23 @@ export const credentialsRouter = createTRPCRouter({
         hasPreviousPage,
       };
     }),
-    getByType: protectedProcedure.input(
+  getByType: protectedProcedure
+    .input(
       z.object({
         type: z.enum(CredentialType),
-      })).query(({ctx,input})=>{
-        const {type}=input;
-        return prisma.credential.findMany({
-          where:{
-            userId:ctx.auth.user.id,
-            type,
-          },
-          orderBy:{
-            updatedAt:"desc",
-          }
-        });
+      }),
+    )
+    .query(({ ctx, input }) => {
+      const { type } = input;
+      return prisma.credential.findMany({
+        omit,
+        where: {
+          userId: ctx.auth.user.id,
+          type,
+        },
+        orderBy: {
+          updatedAt: "desc",
+        },
+      });
     }),
 });
