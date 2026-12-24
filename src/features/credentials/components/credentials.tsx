@@ -1,6 +1,5 @@
 "use client";
 import { formatDistanceToNow } from "date-fns";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   EmptyView,
@@ -13,9 +12,10 @@ import {
   ErrorView,
   LoadingView,
 } from "@/components/entity-components";
-import { CredentialType } from "@/generated/prisma";
+import { NodeIcon } from "@/components/node-icon";
 import type { Credential } from "@/generated/prisma/client";
 import { useEntitySearch } from "@/hooks/use-entity-search";
+import { CREDENTIAL_CATALOG } from "../credential-catalog";
 import { useCredentialsParams } from "../hooks/use-credential-params";
 import {
   useRemoveCredential,
@@ -116,13 +116,6 @@ export const CredentialsEmpty = () => {
   );
 };
 
-const credentialLogos: Record<CredentialType, string> = {
-  [CredentialType.OPENAI]: "/logos/openai.svg",
-  [CredentialType.ANTHROPIC]: "/logos/anthropic.svg",
-  [CredentialType.GEMINI]: "/logos/gemini.svg",
-  [CredentialType.STRIPE_WEBHOOK]: "/logos/stripe.svg",
-};
-
 export const CredentialItem = ({
   data,
 }: {
@@ -133,8 +126,6 @@ export const CredentialItem = ({
   const handleRemove = () => {
     removeCredential.mutate({ id: data.id });
   };
-
-  const logo = credentialLogos[data.type] || "/logos/openai.svg";
 
   return (
     <EntityItem
@@ -149,12 +140,9 @@ export const CredentialItem = ({
       }
       image={
         <div className="size-8 flex items-center justify-center">
-          <Image
-            src={logo}
-            alt={data.type}
-            width={32}
-            height={32}
-            className="object-contain"
+          <NodeIcon
+            icon={CREDENTIAL_CATALOG[data.type].icon}
+            className="size-8"
           />
         </div>
       }

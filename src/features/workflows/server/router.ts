@@ -6,7 +6,10 @@ import { PAGINATION } from "@/configs/constants";
 import { NodeType } from "@/generated/prisma";
 import { sendWorkflowExecution } from "@/inngest/send";
 import prisma from "@/lib/db";
-import { createFormToken } from "@/lib/webhooks/form-token";
+import {
+  createWebhookToken,
+  TOKEN_SOURCES,
+} from "@/lib/webhooks/webhook-token";
 import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 import { workflowGraphSchema } from "../graph-schema";
 
@@ -31,14 +34,14 @@ export const workflowsRouter = createTRPCRouter({
       });
       return { id: workflow.id, name: workflow.name };
     }),
-  getFormToken: protectedProcedure
-    .input(z.object({ id: z.string() }))
+  getWebhookToken: protectedProcedure
+    .input(z.object({ id: z.string(), source: z.enum(TOKEN_SOURCES) }))
     .query(async ({ ctx, input }) => {
       const { id } = await prisma.workflow.findUniqueOrThrow({
         where: { id: input.id, userId: ctx.auth.user.id },
         select: { id: true },
       });
-      return createFormToken(id);
+      return createWebhookToken(input.source, id);
     }),
   create: protectedProcedure.mutation(async ({ ctx }) => {
     return prisma.workflow.create({

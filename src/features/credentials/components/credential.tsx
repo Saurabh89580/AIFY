@@ -1,11 +1,11 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import z from "zod";
+import { NodeIcon } from "@/components/node-icon";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -31,6 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { CredentialType } from "@/generated/prisma";
+import { CREDENTIAL_CATALOG } from "../credential-catalog";
 import {
   useCreateCredential,
   useSuspenseCredential,
@@ -47,29 +48,6 @@ const createSchema = updateSchema.extend({
 });
 
 type FormValues = z.infer<typeof updateSchema>;
-
-const credentialTypeOption = [
-  {
-    value: CredentialType.OPENAI,
-    label: "OpenAI",
-    logo: "/logos/openai.svg",
-  },
-  {
-    value: CredentialType.ANTHROPIC,
-    label: "Anthropic",
-    logo: "/logos/anthropic.svg",
-  },
-  {
-    value: CredentialType.GEMINI,
-    label: "Gemini",
-    logo: "/logos/gemini.svg",
-  },
-  {
-    value: CredentialType.STRIPE_WEBHOOK,
-    label: "Stripe webhook",
-    logo: "/logos/stripe.svg",
-  },
-];
 
 interface CredentialProps {
   initialData?: {
@@ -95,7 +73,7 @@ export const CredentialForm = ({ initialData }: CredentialProps) => {
     },
   });
 
-  const isStripe = form.watch("type") === CredentialType.STRIPE_WEBHOOK;
+  const { secretLabel, placeholder } = CREDENTIAL_CATALOG[form.watch("type")];
 
   const onSubmit = async (values: FormValues) => {
     if (isEdit && initialData?.id) {
@@ -152,19 +130,14 @@ export const CredentialForm = ({ initialData }: CredentialProps) => {
                       <SelectValue placeholder="Select a type" />
                     </SelectTrigger>
                     <SelectContent>
-                      {credentialTypeOption.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          <div className="flex items-center gap-2">
-                            <Image
-                              src={option.logo}
-                              alt={option.label}
-                              width={16}
-                              height={16}
-                            />
-                            {option.label}
-                          </div>
-                        </SelectItem>
-                      ))}
+                      {Object.entries(CREDENTIAL_CATALOG).map(
+                        ([type, { label, icon }]) => (
+                          <SelectItem key={type} value={type}>
+                            <NodeIcon icon={icon} className="size-4" />
+                            {label}
+                          </SelectItem>
+                        ),
+                      )}
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -177,9 +150,7 @@ export const CredentialForm = ({ initialData }: CredentialProps) => {
               name="value"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>
-                    {isStripe ? "Signing secret" : "API key"}
-                  </FormLabel>
+                  <FormLabel>{secretLabel}</FormLabel>
                   <FormControl>
                     <Input
                       type="password"
@@ -187,9 +158,7 @@ export const CredentialForm = ({ initialData }: CredentialProps) => {
                       placeholder={
                         isEdit
                           ? "Leave empty to keep the saved one"
-                          : isStripe
-                            ? "whsec_..."
-                            : "sk-..."
+                          : placeholder
                       }
                       {...field}
                     />

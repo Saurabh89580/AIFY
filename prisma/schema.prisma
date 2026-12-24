@@ -100,6 +100,8 @@ enum CredentialType {
   ANTHROPIC
   GEMINI
   STRIPE_WEBHOOK
+  RESEND
+  TELEGRAM
 }
 
 model Workflow {
@@ -124,12 +126,18 @@ enum NodeType {
   HTTP_REQUEST
   CONDITION
   GOOGLE_FORM_TRIGGER
+  WEBHOOK_TRIGGER
+  SCHEDULE_TRIGGER
   STRIPE_TRIGGER
   ANTHROPIC
   GEMINI
   OPENAI
   DISCORD
   SLACK
+  TELEGRAM
+  EMAIL
+  SET_FIELDS
+  WAIT
 }
 
 model Node {
@@ -152,6 +160,7 @@ model Node {
   updatedAt DateTime @updatedAt
 
   @@index([workflowId])
+  @@index([type])
 }
 
 model Connection {

@@ -1,8 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { CopyIcon } from "lucide-react";
-import { useParams } from "next/navigation";
 import { CopyField, copyText } from "@/components/copy-field";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,8 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { getAppUrl } from "@/lib/app-url";
-import { useTRPC } from "@/trpc/client";
+import { useWebhookUrl } from "../../hooks/use-webhook-url";
 import { VariableList } from "../variable-list";
 import { generateGoogleFormScript } from "./utils";
 
@@ -38,17 +35,7 @@ interface Props {
 }
 
 export const GoogleFormTriggerDialog = ({ open, onOpenChange }: Props) => {
-  const { workflowId } = useParams<{ workflowId: string }>();
-  const trpc = useTRPC();
-  const { data: token } = useQuery(
-    trpc.workflows.getFormToken.queryOptions(
-      { id: workflowId },
-      { enabled: open },
-    ),
-  );
-  const webhookUrl =
-    token &&
-    `${getAppUrl()}/api/webhooks/google-form?workflowId=${workflowId}&token=${token}`;
+  const webhookUrl = useWebhookUrl("google-form", open);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

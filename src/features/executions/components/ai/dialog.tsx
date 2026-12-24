@@ -1,8 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useId } from "react";
 import { useForm } from "react-hook-form";
 import type z from "zod";
@@ -25,15 +23,8 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useCredentialsByType } from "@/features/credentials/hooks/use-credentials";
+import { CredentialField } from "@/features/credentials/components/credential-field";
 import { aiNodeSchema } from "../../lib/schemas";
 import { AI_PROVIDERS, type AiProviderId } from "./providers";
 
@@ -56,8 +47,6 @@ export const AiDialog = ({
 }: Props) => {
   const provider = AI_PROVIDERS[providerId];
   const modelListId = useId();
-  const { data: credentials, isLoading: isLoadingCredentials } =
-    useCredentialsByType(provider.credentialType);
 
   const form = useForm<z.infer<typeof aiNodeSchema>>({
     resolver: zodResolver(aiNodeSchema),
@@ -122,52 +111,7 @@ export const AiDialog = ({
                 </FormItem>
               )}
             />
-            <FormField
-              control={form.control}
-              name="credentialId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{provider.label} credential</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    value={field.value}
-                    disabled={isLoadingCredentials || !credentials?.length}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select a credential" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {credentials?.map((credential) => (
-                        <SelectItem key={credential.id} value={credential.id}>
-                          <div className="flex items-center gap-2">
-                            <Image
-                              src={provider.logo}
-                              alt=""
-                              width={16}
-                              height={16}
-                            />
-                            {credential.name}
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {!isLoadingCredentials && !credentials?.length && (
-                    <FormDescription>
-                      No {provider.label} credential yet.{" "}
-                      <Link
-                        href="/credentials/new"
-                        className="text-primary underline-offset-4 hover:underline"
-                      >
-                        Add one
-                      </Link>
-                      , after saving this workflow.
-                    </FormDescription>
-                  )}
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <CredentialField type={provider.credentialType} />
             <FormField
               control={form.control}
               name="model"

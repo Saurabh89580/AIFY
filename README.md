@@ -11,9 +11,13 @@ the workflow in the background, and see what every node did.
 
 - **Canvas editor.** Add nodes, connect them, and see each one light up while it
   runs. Connections that would create a loop are refused.
-- **Triggers.** Run a workflow by hand, from a Google Form, or from a Stripe
-  event.
-- **Actions.** HTTP requests, OpenAI, Anthropic, Gemini, Discord and Slack.
+- **Triggers.** Run a workflow by hand, on a schedule, from any app through a
+  webhook, from a Google Form, or from a Stripe event.
+- **Actions.** HTTP requests, OpenAI, Anthropic, Gemini, Discord, Slack,
+  Telegram and email.
+- **Waiting.** A Wait node pauses a run for up to seven days. Nothing stays
+  running on the server meanwhile.
+- **Set fields.** Collect the values you need under short names.
 - **Branching.** An If node continues on its true or its false output, and the
   other path is skipped.
 - **Variables.** Every node can use the output of earlier ones, for example
@@ -25,7 +29,7 @@ the workflow in the background, and see what every node did.
 
 ```mermaid
 flowchart LR
-    Trigger["Manual run or webhook"] -->|event| Inngest
+    Trigger["Manual run, schedule or webhook"] -->|event| Inngest
     Inngest --> Plan["Plan: sort the nodes the trigger leads to"]
     Plan --> Node["Run one node as one step"]
     Node -->|next live node| Node
@@ -44,6 +48,11 @@ flowchart LR
    to three times, and the nodes before it don't run again. Errors that a retry
    can't fix, such as a 404 or a missing setting, fail at once.
 
+A cron function checks every 15 minutes which
+[schedules](src/features/triggers/lib/schedule.ts) are due in their own time
+zone. Each run's event id contains its time slot, so a repeated check doesn't
+start a workflow twice.
+
 The engine doesn't depend on Inngest, the database or React. That keeps it
 testable, and lets the demo on the landing page run on the real engine.
 
@@ -53,8 +62,8 @@ testable, and lets the demo on the landing page run on the real engine.
   browser.
 - **Stripe webhooks** must carry a valid signature that is at most five minutes
   old. An event that Stripe delivers twice runs the workflow once.
-- **Google Form webhooks** need a token derived from the workflow with
-  HMAC-SHA256.
+- **Google Form and custom webhooks** need a token derived from the workflow
+  with HMAC-SHA256. A token for one kind of trigger doesn't open the other.
 - **HTTP requests** can't reach private network addresses (SSRF). The check
   runs when the socket opens, so redirects and DNS tricks don't get around it.
   Responses are limited to 1 MB and 30 seconds.

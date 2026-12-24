@@ -35,6 +35,7 @@ export const executeWorkflow = inngest.createFunction(
     const {
       workflowId,
       triggerType = NodeType.MANUAL_TRIGGER,
+      triggerNodeId,
       initialData = {},
     } = event.data as Partial<WorkflowEventData>;
     const inngestEventId = event.id;
@@ -63,7 +64,11 @@ export const executeWorkflow = inngest.createFunction(
           sourceHandle: connection.fromOutput,
         }));
         const triggerIds = workflow.nodes
-          .filter((node) => node.type === triggerType)
+          .filter(
+            (node) =>
+              node.type === triggerType &&
+              (!triggerNodeId || node.id === triggerNodeId),
+          )
           .map((node) => node.id);
         if (triggerIds.length === 0) {
           throw new NonRetriableError(
@@ -125,7 +130,10 @@ export const executeWorkflow = inngest.createFunction(
                 data: (node.data ?? {}) as Record<string, unknown>,
                 userId,
                 context,
+                idempotencyKey: `${executionId}-${node.id}`,
               });
+              // The node keeps running until its pause is over.
+              if (result.sleepMs !== undefined) return result;
               await prisma.nodeRun.update({
                 where: { id: nodeRun.id },
                 data: {
@@ -151,6 +159,15 @@ export const executeWorkflow = inngest.createFunction(
                 : error;
             }
           });
+          if (result.sleepMs !== undefined) {
+            await step.sleep(`${node.type} ${node.id} pause`, result.sleepMs);
+            await step.run(`${node.type} ${node.id} resume`, () =>
+              prisma.nodeRun.updateMany({
+                where: { executionId, nodeId: node.id },
+                data: { status: NodeRunStatus.SUCCESS, finishedAt: new Date() },
+              }),
+            );
+          }
           await publishStatus(node.id, "success");
           return result as NodeResult;
         } catch (error) {

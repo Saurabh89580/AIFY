@@ -1,8 +1,13 @@
 import { createHmac } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
-import { createFormToken, isValidFormToken } from "@/lib/webhooks/form-token";
+
 import { parseStripeEvent } from "@/lib/webhooks/stripe-event";
 import { isValidStripeSignature } from "@/lib/webhooks/stripe-signature";
+import { parseWebhookBody } from "@/lib/webhooks/webhook-body";
+import {
+  createWebhookToken,
+  isValidWebhookToken,
+} from "@/lib/webhooks/webhook-token";
 
 const secret = "whsec_test";
 const payload = '{"id":"evt_1"}';
@@ -68,16 +73,26 @@ describe("parseStripeEvent", () => {
   });
 });
 
-describe("form tokens", () => {
+describe("webhook tokens", () => {
   beforeAll(() => {
     process.env.ENCRYPTION_KEY = "test-key";
   });
 
-  it("only opens the workflow it was made for", () => {
-    const token = createFormToken("workflow-1");
-    expect(isValidFormToken("workflow-1", token)).toBe(true);
-    expect(isValidFormToken("workflow-2", token)).toBe(false);
-    expect(isValidFormToken("workflow-1", null)).toBe(false);
-    expect(isValidFormToken("workflow-1", "short")).toBe(false);
+  it("only opens the workflow and trigger it was made for", () => {
+    const token = createWebhookToken("google-form", "workflow-1");
+    expect(isValidWebhookToken("google-form", "workflow-1", token)).toBe(true);
+    expect(isValidWebhookToken("google-form", "workflow-2", token)).toBe(false);
+    expect(isValidWebhookToken("google-form", "workflow-1", null)).toBe(false);
+    expect(isValidWebhookToken("google-form", "workflow-1", "short")).toBe(
+      false,
+    );
+    expect(isValidWebhookToken("webhook", "workflow-1", token)).toBe(false);
   });
+});
+
+it("reads JSON and form bodies as objects, and anything else as text", () => {
+  const form = "application/x-www-form-urlencoded; charset=utf-8";
+  expect(parseWebhookBody('{"a":1}', "application/json")).toEqual({ a: 1 });
+  expect(parseWebhookBody("a=1&b=x+y", form)).toEqual({ a: "1", b: "x y" });
+  expect(parseWebhookBody("hello", "text/plain")).toBe("hello");
 });
