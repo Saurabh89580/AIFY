@@ -1,4 +1,5 @@
 import z from "zod";
+import { headersSchema } from "../components/http-request/schema";
 import {
   CONDITION_OPERATORS,
   type ConditionOperator,
@@ -20,12 +21,28 @@ export const aiNodeSchema = z.object({
   userPrompt: z.string().min(1, "User prompt is required"),
 });
 
-export const httpRequestSchema = z.object({
-  variableName: variableNameSchema,
-  endpoint: z.string().min(1, "Endpoint is required"),
-  method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]),
-  body: z.string().optional(),
-});
+export const httpRequestSchema = z
+  .object({
+    variableName: variableNameSchema,
+    endpoint: z.string().min(1, "Endpoint is required"),
+    method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]),
+    body: z.string().optional(),
+    headers: headersSchema.optional(),
+    /** Sent as a Bearer token. */
+    credentialId: z.string().optional(),
+  })
+  .superRefine(({ headers = [], credentialId }, ctx) => {
+    const index = headers.findIndex(
+      ({ name }) => name.toLowerCase() === "authorization",
+    );
+    if (credentialId && index !== -1) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["headers", index, "name"],
+        message: "The credential already sets this header",
+      });
+    }
+  });
 
 export const discordSchema = z.object({
   variableName: variableNameSchema,

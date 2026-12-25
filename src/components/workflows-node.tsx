@@ -11,6 +11,8 @@ interface WorkflowNodeProps {
   onSettings: () => void;
   name?: string;
   description?: string;
+  /** More toolbar buttons, shown before the delete button. */
+  actions?: ReactNode;
 }
 
 export function WorkflowNode({
@@ -20,15 +22,27 @@ export function WorkflowNode({
   onSettings,
   name,
   description,
+  actions,
 }: WorkflowNodeProps) {
   return (
     <>
       {showToolbar && (
         <NodeToolbar>
-          <Button size="sm" variant="ghost" onClick={onSettings}>
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label="Settings"
+            onClick={onSettings}
+          >
             <SettingsIcon className="size-4" />
           </Button>
-          <Button size="sm" variant="ghost" onClick={onDelete}>
+          {actions}
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label="Delete"
+            onClick={onDelete}
+          >
             <TrashIcon className="size-4" />
           </Button>
         </NodeToolbar>

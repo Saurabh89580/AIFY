@@ -83,6 +83,30 @@ export const useUpdateWorkflowName = () => {
   );
 };
 
+//Hook to pause or resume a workflow
+
+export const useSetWorkflowActive = () => {
+  const queryClient = useQueryClient();
+  const trpc = useTRPC();
+
+  return useMutation(
+    trpc.workflows.setActive.mutationOptions({
+      onSuccess: (data) => {
+        toast.success(
+          `Workflow ${data.name} ${data.isActive ? "is active" : "is paused"}`,
+        );
+        queryClient.invalidateQueries(trpc.workflows.getMany.queryFilter());
+        return queryClient.invalidateQueries(
+          trpc.workflows.getOne.queryFilter({ id: data.id }),
+        );
+      },
+      onError: (error) => {
+        toast.error(`Failed to update workflow: ${error.message}`);
+      },
+    }),
+  );
+};
+
 //use to update a workflow
 
 export const useUpdateWorkflow = () => {
@@ -96,6 +120,9 @@ export const useUpdateWorkflow = () => {
         queryClient.invalidateQueries(trpc.workflows.getMany.queryOptions({}));
         queryClient.invalidateQueries(
           trpc.workflows.getOne.queryOptions({ id: data.id }),
+        );
+        queryClient.invalidateQueries(
+          trpc.workflows.getVersions.queryFilter({ id: data.id }),
         );
       },
       onError: (error) => {

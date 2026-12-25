@@ -15,7 +15,10 @@ export const runSchedules = inngest.createFunction(
   async ({ event, step }) => {
     const slot = getSlot(event.ts ?? Date.now());
     const triggers = await prisma.node.findMany({
-      where: { type: NodeType.SCHEDULE_TRIGGER },
+      where: {
+        type: NodeType.SCHEDULE_TRIGGER,
+        workflow: { isActive: true },
+      },
       select: { id: true, workflowId: true, data: true },
     });
     const due = triggers.filter(({ data }) => {

@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { NodeType } from "@/generated/prisma";
 import { sendWorkflowExecution } from "@/inngest/send";
 import prisma from "@/lib/db";
+import { skipPaused } from "@/lib/webhooks/skip-paused";
 import {
   MAX_WEBHOOK_BYTES,
   parseWebhookBody,
@@ -28,9 +29,10 @@ export async function POST(request: NextRequest) {
 
   const trigger = await prisma.node.findFirst({
     where: { workflowId, type: NodeType.WEBHOOK_TRIGGER },
-    select: { id: true },
+    select: { workflow: { select: { isActive: true } } },
   });
   if (!trigger) return reject(404, "This workflow has no webhook trigger");
+  if (!trigger.workflow.isActive) return skipPaused();
 
   const key = request.headers.get("idempotency-key");
   await sendWorkflowExecution(

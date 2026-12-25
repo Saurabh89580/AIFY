@@ -3,6 +3,7 @@ import z from "zod";
 import { NodeType } from "@/generated/prisma";
 import { sendWorkflowExecution } from "@/inngest/send";
 import prisma from "@/lib/db";
+import { skipPaused } from "@/lib/webhooks/skip-paused";
 import { isValidWebhookToken } from "@/lib/webhooks/webhook-token";
 
 const submissionSchema = z.looseObject({
@@ -26,9 +27,10 @@ export async function POST(request: NextRequest) {
 
   const trigger = await prisma.node.findFirst({
     where: { workflowId, type: NodeType.GOOGLE_FORM_TRIGGER },
-    select: { id: true },
+    select: { workflow: { select: { isActive: true } } },
   });
   if (!trigger) return reject(404, "This workflow has no Google Form trigger");
+  if (!trigger.workflow.isActive) return skipPaused();
 
   const body = await request.json().catch(() => null);
   const submission = submissionSchema.safeParse(body);

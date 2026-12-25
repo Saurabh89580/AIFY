@@ -4,10 +4,15 @@ import type { Node, NodeProps } from "@xyflow/react";
 import { memo, useState } from "react";
 import { useUpdateNodeData } from "@/features/editor/hooks/use-update-node-data";
 import { CONDITION_OPERATORS } from "../../engine/condition";
-import { BaseExecutionNode } from "../base-execution-node";
+import { BaseExecutionNode, type NodeOutput } from "../base-execution-node";
 import { ConditionDialog, type ConditionFormValues } from "./dialog";
 
 type ConditionNodeProps = NodeProps<Node<Partial<ConditionFormValues>>>;
+
+const OUTPUTS: NodeOutput[] = [
+  { id: "true", label: "true" },
+  { id: "false", label: "false" },
+];
 
 const describeCondition = ({
   left,
@@ -34,7 +39,7 @@ export const ConditionNode = memo((props: ConditionNodeProps) => {
         {...props}
         description={describeCondition(props.data)}
         onSettings={() => setIsOpen(true)}
-        hasBranches
+        outputs={OUTPUTS}
       />
     </>
   );

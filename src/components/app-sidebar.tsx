@@ -1,9 +1,11 @@
 "use client";
 import {
+  ChartColumnIcon,
   CreditCardIcon,
   FolderOpenIcon,
   HistoryIcon,
   KeyIcon,
+  LayoutTemplateIcon,
   LogOutIcon,
   StarIcon,
 } from "lucide-react";
@@ -31,7 +33,9 @@ const menuItems = [
     title: "Main",
     items: [
       { title: "Workflows", url: "/workflows", icon: FolderOpenIcon },
+      { title: "Templates", url: "/templates", icon: LayoutTemplateIcon },
       { title: "Executions", url: "/executions", icon: HistoryIcon },
+      { title: "Insights", url: "/insights", icon: ChartColumnIcon },
       { title: "Credentials", url: "/credentials", icon: KeyIcon },
     ],
   },

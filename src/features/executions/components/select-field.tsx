@@ -19,15 +19,28 @@ interface SelectFieldProps {
   name: string;
   label: string;
   options: { value: string; label: string }[];
+  /** Runs after the user picks another option. */
+  onChange?: () => void;
 }
 
-export const SelectField = ({ name, label, options }: SelectFieldProps) => (
+export const SelectField = ({
+  name,
+  label,
+  options,
+  onChange,
+}: SelectFieldProps) => (
   <FormField
     name={name}
     render={({ field }) => (
       <FormItem>
         <FormLabel>{label}</FormLabel>
-        <Select onValueChange={field.onChange} value={field.value}>
+        <Select
+          value={field.value}
+          onValueChange={(value) => {
+            field.onChange(value);
+            onChange?.();
+          }}
+        >
           <FormControl>
             <SelectTrigger className="w-full">
               <SelectValue />

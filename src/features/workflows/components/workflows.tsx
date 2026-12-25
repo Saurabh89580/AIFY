@@ -1,6 +1,5 @@
 "use client";
-import { formatDistanceToNow } from "date-fns";
-import { WorkflowIcon } from "lucide-react";
+import { CopyIcon, WorkflowIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   EmptyView,
@@ -13,14 +12,19 @@ import {
   ErrorView,
   LoadingView,
 } from "@/components/entity-components";
+import { RelativeTime } from "@/components/relative-time";
+import { Badge } from "@/components/ui/badge";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import type { Workflow } from "@/generated/prisma/client";
 import { useEntitySearch } from "@/hooks/use-entity-search";
+import { useDuplicateWorkflow } from "../hooks/use-workflow-library";
 import {
   useCreateWorkflow,
   useRemoveWorkflow,
   useSuspenseWorkflows,
 } from "../hooks/use-workflows";
 import { useWorkflowsparams } from "../hooks/use-workflows-params";
+import { ImportWorkflowButton } from "./import-workflow-button";
 
 export const WorkflowsSearch = () => {
   const [params, setParams] = useWorkflowsparams();
@@ -68,6 +72,7 @@ export const WorkflowsHeader = ({ disabled }: { disabled?: boolean }) => {
       onNew={handleCreate}
       newButtonLabel="Create workflow"
       disabled={disabled}
+      actions={<ImportWorkflowButton disabled={disabled} />}
       isCreating={createWorkflow.isPending}
     />
   );
@@ -134,6 +139,7 @@ export const WorkflowsEmpty = () => {
 
 export const WorkflowItem = ({ data }: { data: Workflow }) => {
   const removeWorkflow = useRemoveWorkflow();
+  const duplicateWorkflow = useDuplicateWorkflow();
   const handleRemove = () => {
     removeWorkflow.mutate({ id: data.id });
   };
@@ -143,9 +149,8 @@ export const WorkflowItem = ({ data }: { data: Workflow }) => {
       title={data.name}
       subtitle={
         <>
-          Updated {formatDistanceToNow(data.updatedAt, { addSuffix: true })}{" "}
-          &bull; Created{" "}
-          {formatDistanceToNow(data.createdAt, { addSuffix: true })}{" "}
+          Updated <RelativeTime date={data.updatedAt} /> &bull; Created{" "}
+          <RelativeTime date={data.createdAt} />{" "}
         </>
       }
       image={
@@ -153,6 +158,16 @@ export const WorkflowItem = ({ data }: { data: Workflow }) => {
           <WorkflowIcon className="size-5 text-muted-foreground" />
         </div>
       }
+      menuItems={
+        <DropdownMenuItem
+          disabled={duplicateWorkflow.isPending}
+          onSelect={() => duplicateWorkflow.mutate({ id: data.id })}
+        >
+          <CopyIcon className="size-4" />
+          Duplicate
+        </DropdownMenuItem>
+      }
+      action={!data.isActive && <Badge variant="secondary">Paused</Badge>}
       onRemove={handleRemove}
       isRemoving={removeWorkflow.isPending}
     />

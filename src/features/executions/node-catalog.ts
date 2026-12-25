@@ -1,15 +1,23 @@
 import {
+  BotIcon,
   CalendarClockIcon,
+  CodeIcon,
   GitBranchIcon,
+  GithubIcon,
   GlobeIcon,
   type LucideIcon,
   MailIcon,
   MousePointerIcon,
+  NotebookTextIcon,
   PencilLineIcon,
   PlusIcon,
+  RouteIcon,
+  RssIcon,
+  ScanTextIcon,
   SendIcon,
   TimerIcon,
   WebhookIcon,
+  WorkflowIcon,
 } from "lucide-react";
 import { NodeType } from "@/generated/prisma";
 
@@ -59,6 +67,46 @@ export const NODE_CATALOG: Record<NodeType, NodeInfo> = {
     label: "If",
     description: "Continues on the true or the false path.",
     icon: GitBranchIcon,
+  },
+  [NodeType.SWITCH]: {
+    label: "Switch",
+    description: "Continues on the path that matches a value.",
+    icon: RouteIcon,
+  },
+  [NodeType.CODE]: {
+    label: "Code",
+    description: "Runs your JavaScript in a sandbox.",
+    icon: CodeIcon,
+  },
+  [NodeType.RUN_WORKFLOW]: {
+    label: "Run workflow",
+    description: "Runs another workflow, once or for every item in a list.",
+    icon: WorkflowIcon,
+  },
+  [NodeType.AI_AGENT]: {
+    label: "AI agent",
+    description: "Works towards a goal and picks its own tools.",
+    icon: BotIcon,
+  },
+  [NodeType.EXTRACT]: {
+    label: "Extract data",
+    description: "Turns free text into the fields you name, with AI.",
+    icon: ScanTextIcon,
+  },
+  [NodeType.GITHUB]: {
+    label: "GitHub issue",
+    description: "Opens an issue in a repository.",
+    icon: GithubIcon,
+  },
+  [NodeType.NOTION]: {
+    label: "Notion page",
+    description: "Adds a page to a Notion database.",
+    icon: NotebookTextIcon,
+  },
+  [NodeType.RSS]: {
+    label: "RSS feed",
+    description: "Reads the latest entries of a feed.",
+    icon: RssIcon,
   },
   [NodeType.WAIT]: {
     label: "Wait",
@@ -115,16 +163,46 @@ export const TRIGGER_TYPES: NodeType[] = [
   NodeType.STRIPE_TRIGGER,
 ];
 
-export const ACTION_TYPES: NodeType[] = [
-  NodeType.CONDITION,
-  NodeType.WAIT,
-  NodeType.SET_FIELDS,
-  NodeType.HTTP_REQUEST,
-  NodeType.GEMINI,
-  NodeType.OPENAI,
-  NodeType.ANTHROPIC,
-  NodeType.DISCORD,
-  NodeType.SLACK,
-  NodeType.TELEGRAM,
-  NodeType.EMAIL,
+/** Sections of the node picker. */
+export const NODE_GROUPS: { title: string; types: NodeType[] }[] = [
+  { title: "Triggers", types: TRIGGER_TYPES },
+  {
+    title: "Flow",
+    types: [
+      NodeType.CONDITION,
+      NodeType.SWITCH,
+      NodeType.WAIT,
+      NodeType.RUN_WORKFLOW,
+    ],
+  },
+  {
+    title: "Data",
+    types: [
+      NodeType.HTTP_REQUEST,
+      NodeType.SET_FIELDS,
+      NodeType.CODE,
+      NodeType.RSS,
+    ],
+  },
+  {
+    title: "AI",
+    types: [
+      NodeType.AI_AGENT,
+      NodeType.EXTRACT,
+      NodeType.GEMINI,
+      NodeType.OPENAI,
+      NodeType.ANTHROPIC,
+    ],
+  },
+  {
+    title: "Apps",
+    types: [
+      NodeType.EMAIL,
+      NodeType.SLACK,
+      NodeType.DISCORD,
+      NodeType.TELEGRAM,
+      NodeType.GITHUB,
+      NodeType.NOTION,
+    ],
+  },
 ];

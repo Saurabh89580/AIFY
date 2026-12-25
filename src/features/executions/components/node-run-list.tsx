@@ -37,10 +37,21 @@ const STATUS: Record<
   },
 };
 
-const getSummary = ({ status, branch, attempts, ...run }: NodeRun) => {
+/** A Switch stores the id of the matching case, which says nothing to a reader. */
+const describeBranch = ({ nodeType, branch }: NodeRun) => {
+  if (!branch) return null;
+  const isCase =
+    nodeType === "SWITCH" && branch !== "default" && branch !== "error";
+  return isCase ? "Matched a case" : `Continued on ${branch}`;
+};
+
+const getSummary = (run: NodeRun) => {
+  const { status, attempts } = run;
   if (status === "SKIPPED") return "Skipped, on the path not taken";
+  // A retry records the results that it kept with zero attempts.
+  if (attempts === 0) return "Kept from the failed run";
   return [
-    branch && `Continued on ${branch}`,
+    describeBranch(run),
     run.finishedAt && formatDuration(run.startedAt, run.finishedAt),
     attempts > 1 && `${attempts} attempts`,
   ]
