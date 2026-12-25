@@ -84,20 +84,98 @@ describe("runPlan", () => {
     expect(ran).toEqual(["manual", "a"]);
   });
 
-  it("stops at the first node that fails", async () => {
+  it("shows a node only the outputs of nodes that lead to it", async () => {
+    const { contexts, context } = await run(
+      ["trigger", "a", "b", "join"],
+      [
+        edge("trigger", "a"),
+        edge("trigger", "b"),
+        edge("a", "join"),
+        edge("b", "join"),
+      ],
+      {
+        a: { output: { name: "first", value: 1 } },
+        b: { output: { name: "second", value: 2 } },
+      },
+    );
+    expect(contexts.b).toEqual({ start: true });
+    expect(contexts.join).toEqual({ start: true, first: 1, second: 2 });
+    expect(context).toEqual({ start: true, first: 1, second: 2 });
+  });
+
+  it("follows the error output only after a failure", async () => {
+    const edges = [edge("a", "next"), edge("a", "rescue", "error")];
+    const ids = ["a", "next", "rescue"];
+    expect((await run(ids, edges)).ran).toEqual(["a", "next"]);
+    const failed = await run(ids, edges, { a: { branch: "error" } });
+    expect(failed.ran).toEqual(["a", "rescue"]);
+    expect(failed.skipped).toEqual(["next"]);
+  });
+
+  it("runs independent branches at the same time", async () => {
+    const nodes = ["trigger", "slow", "fast", "after-fast", "join"];
+    const edges = [
+      edge("trigger", "slow"),
+      edge("trigger", "fast"),
+      edge("fast", "after-fast"),
+      edge("slow", "join"),
+      edge("after-fast", "join"),
+    ];
+    const events: string[] = [];
+    let finishSlow = () => {};
+    await runPlan({
+      plan: planExecution(
+        nodes.map((id) => ({ id })),
+        edges,
+        ["trigger"],
+      ),
+      edges,
+      initialContext: {},
+      runNode: async ({ id }) => {
+        events.push(`start ${id}`);
+        // The slow node only finishes once the other branch is done.
+        if (id === "slow") {
+          await new Promise<void>((resolve) => {
+            finishSlow = resolve;
+          });
+        }
+        if (id === "after-fast") finishSlow();
+        events.push(`end ${id}`);
+        return {};
+      },
+    });
+    expect(events.indexOf("start fast")).toBeLessThan(
+      events.indexOf("end slow"),
+    );
+    expect(events.at(-2)).toBe("start join");
+  });
+
+  it("finishes other branches before it reports a failure", async () => {
     const ran: string[] = [];
-    const plan = [{ id: "a" }, { id: "b" }];
+    const edges = [
+      edge("trigger", "bad"),
+      edge("bad", "after-bad"),
+      edge("trigger", "good"),
+      edge("good", "after-good"),
+    ];
     await expect(
       runPlan({
-        plan,
-        edges: [edge("a", "b")],
+        plan: planExecution(
+          ["trigger", "bad", "after-bad", "good", "after-good"].map((id) => ({
+            id,
+          })),
+          edges,
+          ["trigger"],
+        ),
+        edges,
         initialContext: {},
         runNode: async ({ id }) => {
           ran.push(id);
-          throw new Error("failed");
+          if (id === "bad") throw new Error("failed");
+          return {};
         },
       }),
     ).rejects.toThrow("failed");
-    expect(ran).toEqual(["a"]);
+    expect(ran).toEqual(["trigger", "bad", "good", "after-good"]);
   });
 });

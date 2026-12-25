@@ -28,10 +28,13 @@ import {
 import { useSuspenseWorkflow } from "@/features/workflows/hooks/use-workflows";
 import { editorAtom } from "../store/atoms";
 import { AddNodeButton } from "./add-node-button";
+import { EditorTools } from "./editor-tools";
 
 import "@xyflow/react/dist/style.css";
 import { NodeType } from "@/generated/prisma";
 import { ExecuteWorkflowButton } from "./execute-workflow-button";
+
+const DELETE_KEYS = ["Backspace", "Delete"];
 
 export const EditorLoading = () => {
   return <LoadingView message="Loading editor..." />;
@@ -113,10 +116,19 @@ export const Editor = ({ workflowId }: { workflowId: string }) => {
         panOnDrag
         panOnScroll
         selectionOnDrag
+        deleteKeyCode={DELETE_KEYS}
       >
         <Background />
         <Controls />
         <MiniMap />
+        <EditorTools
+          workflowId={workflowId}
+          nodes={nodes}
+          edges={edges}
+          setNodes={setNodes}
+          setEdges={setEdges}
+          saved={workflow}
+        />
         <Panel position="top-right">
           <AddNodeButton />
         </Panel>

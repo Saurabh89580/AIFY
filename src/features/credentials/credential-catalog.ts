@@ -1,5 +1,11 @@
 import type { LucideIcon } from "lucide-react";
-import { MailIcon, SendIcon } from "lucide-react";
+import {
+  GithubIcon,
+  KeyRoundIcon,
+  MailIcon,
+  NotebookTextIcon,
+  SendIcon,
+} from "lucide-react";
 import { CredentialType } from "@/generated/prisma";
 
 interface CredentialInfo {
@@ -45,5 +51,23 @@ export const CREDENTIAL_CATALOG: Record<CredentialType, CredentialInfo> = {
     icon: SendIcon,
     secretLabel: "Bot token",
     placeholder: "123456789:ABC...",
+  },
+  [CredentialType.GITHUB]: {
+    label: "GitHub",
+    icon: GithubIcon,
+    secretLabel: "Access token",
+    placeholder: "github_pat_...",
+  },
+  [CredentialType.NOTION]: {
+    label: "Notion",
+    icon: NotebookTextIcon,
+    secretLabel: "Integration secret",
+    placeholder: "ntn_...",
+  },
+  [CredentialType.HTTP_BEARER]: {
+    label: "Bearer token",
+    icon: KeyRoundIcon,
+    secretLabel: "Token",
+    placeholder: "Sent as Authorization: Bearer ...",
   },
 };

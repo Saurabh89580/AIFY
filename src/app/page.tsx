@@ -3,11 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { NodeIcon } from "@/components/node-icon";
 import { Button } from "@/components/ui/button";
-import {
-  ACTION_TYPES,
-  NODE_CATALOG,
-  TRIGGER_TYPES,
-} from "@/features/executions/node-catalog";
+import { NODE_CATALOG, NODE_GROUPS } from "@/features/executions/node-catalog";
 import { Reveal } from "@/features/landing/components/reveal";
 import { WorkflowDemo } from "@/features/landing/components/workflow-demo";
 
@@ -16,11 +12,19 @@ const REPOSITORY_URL = "https://github.com/Saurabh89580/AIFY";
 const BEHAVIOURS = [
   {
     title: "A failure doesn't start over",
-    text: "Each node is a separate background step. When one fails for a passing reason, only that node is tried again.",
+    text: "Each node is a separate background step. Failed steps are tried again, and you can retry a failed run from the step that failed.",
   },
   {
     title: "Paths split on your data",
     text: "An If node checks a value and continues on one side. Everything on the other side is skipped, and the run says so.",
+  },
+  {
+    title: "Branches run side by side",
+    text: "A node starts as soon as the ones before it have finished, so two slow requests take as long as the slower one.",
+  },
+  {
+    title: "You can always go back",
+    text: "Every save is a version. Undo a change on the canvas, or restore how the workflow looked last week.",
   },
   {
     title: "You see it happen",
@@ -90,7 +94,7 @@ const Page = () => (
           <h2 className="text-2xl font-semibold">What you can connect</h2>
         </Reveal>
         <ul className="mt-8 grid gap-x-10 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
-          {[...TRIGGER_TYPES, ...ACTION_TYPES].map((type, index) => {
+          {NODE_GROUPS.flatMap(({ types }) => types).map((type, index) => {
             const { label, description, icon } = NODE_CATALOG[type];
             return (
               <li key={type}>

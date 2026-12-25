@@ -9,6 +9,11 @@ export interface WorkflowEventData {
   /** Set when only one of several triggers of that type fired. */
   triggerNodeId?: string;
   initialData?: Record<string, unknown>;
+  /** A failed execution whose finished nodes this run doesn't repeat. */
+  retryOf?: string;
+  /** Workflows that led to this run through Run workflow nodes. */
+  callers?: string[];
+  isListItem?: boolean;
 }
 
 /**

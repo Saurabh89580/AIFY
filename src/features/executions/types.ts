@@ -8,6 +8,10 @@ export interface NodeExecutorParams {
   context: WorkflowContext;
   /** The same for every attempt at this node in this run. */
   idempotencyKey: string;
+  /** Workflows that led to this run through Run workflow nodes, itself last. */
+  callers?: string[];
+  /** Whether this run handles one item of another workflow's list. */
+  isListItem?: boolean;
 }
 
 /**

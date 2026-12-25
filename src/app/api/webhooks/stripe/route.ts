@@ -3,6 +3,7 @@ import { CredentialType, NodeType } from "@/generated/prisma";
 import { sendWorkflowExecution } from "@/inngest/send";
 import prisma from "@/lib/db";
 import { decrypt } from "@/lib/encryption";
+import { skipPaused } from "@/lib/webhooks/skip-paused";
 import { parseStripeEvent } from "@/lib/webhooks/stripe-event";
 import { isValidStripeSignature } from "@/lib/webhooks/stripe-signature";
 
@@ -42,6 +43,12 @@ export async function POST(request: NextRequest) {
     isValidStripeSignature({ payload, header, secret }),
   );
   if (!isSigned) return reject(401, "Invalid Stripe signature");
+
+  const workflow = await prisma.workflow.findUnique({
+    where: { id: workflowId },
+    select: { isActive: true },
+  });
+  if (!workflow?.isActive) return skipPaused();
 
   const event = parseStripeEvent(payload);
   if (!event) return reject(400, "Invalid Stripe event");

@@ -3,6 +3,14 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   devIndicators: false,
+  // The sandbox thread loads these by name, which the build can't see.
+  outputFileTracingIncludes: {
+    "/api/inngest": [
+      "./node_modules/quickjs-emscripten-core/**/*",
+      "./node_modules/@jitl/quickjs-ffi-types/**/*",
+      "./node_modules/@jitl/quickjs-singlefile-cjs-release-sync/**/*",
+    ],
+  },
 };
 
 export default withSentryConfig(nextConfig, {

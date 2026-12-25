@@ -1,5 +1,4 @@
 "use client";
-import { formatDistanceToNow } from "date-fns";
 import { useRouter } from "next/navigation";
 import {
   EmptyView,
@@ -13,6 +12,7 @@ import {
   LoadingView,
 } from "@/components/entity-components";
 import { NodeIcon } from "@/components/node-icon";
+import { RelativeTime } from "@/components/relative-time";
 import type { Credential } from "@/generated/prisma/client";
 import { useEntitySearch } from "@/hooks/use-entity-search";
 import { CREDENTIAL_CATALOG } from "../credential-catalog";
@@ -133,9 +133,8 @@ export const CredentialItem = ({
       title={data.name}
       subtitle={
         <>
-          Updated {formatDistanceToNow(data.updatedAt, { addSuffix: true })}{" "}
-          &bull; Created{" "}
-          {formatDistanceToNow(data.createdAt, { addSuffix: true })}{" "}
+          Updated <RelativeTime date={data.updatedAt} /> &bull; Created{" "}
+          <RelativeTime date={data.createdAt} />{" "}
         </>
       }
       image={

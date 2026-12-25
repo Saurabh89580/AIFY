@@ -102,6 +102,9 @@ enum CredentialType {
   STRIPE_WEBHOOK
   RESEND
   TELEGRAM
+  GITHUB
+  NOTION
+  HTTP_BEARER
 }
 
 model Workflow {
@@ -113,6 +116,10 @@ model Workflow {
   nodes       Node[]
   connections Connection[]
   executions  Execution[]
+  versions    WorkflowVersion[]
+
+  /// Webhooks and schedules are ignored while this is off.
+  isActive Boolean @default(true)
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -138,6 +145,14 @@ enum NodeType {
   EMAIL
   SET_FIELDS
   WAIT
+  SWITCH
+  CODE
+  RUN_WORKFLOW
+  AI_AGENT
+  EXTRACT
+  GITHUB
+  NOTION
+  RSS
 }
 
 model Node {
@@ -189,6 +204,19 @@ enum ExecutionStatus {
   FAILED
 }
 
+/// The graph as it was after a save.
+model WorkflowVersion {
+  id         String   @id @default(cuid())
+  workflowId String
+  workflow   Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  /// { nodes, edges }, in the shape the editor saves.
+  graph     Json
+  createdAt DateTime @default(now())
+
+  @@index([workflowId, createdAt])
+}
+
 model Execution {
   id         String   @id @default(cuid())
   workflowId String
@@ -202,6 +230,13 @@ model Execution {
   finishedAt DateTime?
 
   inngestEventId String @unique
+
+  /// What started the run, so that it can be started again.
+  triggerType   NodeType?
+  triggerNodeId String?
+  triggerData   Json?
+  /// The failed run whose finished nodes this run reuses.
+  retryOfId     String?
 
   output Json?
 

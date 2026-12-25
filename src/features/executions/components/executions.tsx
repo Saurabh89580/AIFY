@@ -1,5 +1,4 @@
 "use client";
-import { formatDistanceToNow } from "date-fns";
 import {
   EmptyView,
   EntityContainer,
@@ -10,6 +9,7 @@ import {
   ErrorView,
   LoadingView,
 } from "@/components/entity-components";
+import { RelativeTime } from "@/components/relative-time";
 import type { Execution } from "@/generated/prisma/client";
 import { useSuspenseExecutions } from "../hooks/use-executions";
 import { useExecutionsParams } from "../hooks/use-executions-params";
@@ -98,8 +98,7 @@ export const ExecutionItem = ({
     data.finishedAt && formatDuration(data.startedAt, data.finishedAt);
   const subtitle = (
     <>
-      {data.workflow.name} &bull; Started{" "}
-      {formatDistanceToNow(data.startedAt, { addSuffix: true })}
+      {data.workflow.name} &bull; Started <RelativeTime date={data.startedAt} />
       {duration && <> &bull; Took {duration}</>}
     </>
   );

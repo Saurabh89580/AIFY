@@ -10,20 +10,26 @@ the workflow in the background, and see what every node did.
 ## What it does
 
 - **Canvas editor.** Add nodes, connect them, and see each one light up while it
-  runs. Connections that would create a loop are refused.
-- **Triggers.** Run a workflow by hand, on a schedule, from any app through a
-  webhook, from a Google Form, or from a Stripe event.
-- **Actions.** HTTP requests, OpenAI, Anthropic, Gemini, Discord, Slack,
-  Telegram and email.
-- **Waiting.** A Wait node pauses a run for up to seven days. Nothing stays
-  running on the server meanwhile.
-- **Set fields.** Collect the values you need under short names.
-- **Branching.** An If node continues on its true or its false output, and the
-  other path is skipped.
-- **Variables.** Every node can use the output of earlier ones, for example
-  `{{order.httpResponse.data.total}}`, or `{{json order}}` for a whole object.
-- **Run history.** Each run lists its nodes with their status, duration, number
-  of attempts, output and error.
+  runs. Undo and redo, copy and paste, automatic layout, and shortcuts for all of
+  them. Connections that would create a loop are refused.
+- **24 nodes.**
+  - Triggers: manual, schedule, webhook, Google Form, Stripe event
+  - Flow: If, Switch, Wait, Run workflow (once, or for every item in a list)
+  - Data: HTTP request, Set fields, Code, RSS feed
+  - AI: an agent that picks its own tools, data extraction into typed fields, and
+    prompts to OpenAI, Anthropic and Gemini
+  - Apps: email, Slack, Discord, Telegram, GitHub issues, Notion pages
+- **Failures you can handle.** Give any step an error output and continue there, or
+  retry a failed run from the step that failed without repeating the earlier ones.
+- **Variables.** A node can use the output of every node that leads to it, for
+  example `{{order.httpResponse.data.total}}`, or `{{json order}}` for a whole
+  object.
+- **Version history.** Every save that changes something is a version you can go
+  back to.
+- **Templates, import and export.** Start from a ready-made workflow, or move one
+  as a JSON file. Exports leave out credentials and webhook URLs.
+- **Run history and insights.** What each node returned, how long it took and why it
+  failed, plus success rate, slowest nodes and most frequent failures over time.
 
 ## How a run works
 
@@ -31,8 +37,8 @@ the workflow in the background, and see what every node did.
 flowchart LR
     Trigger["Manual run, schedule or webhook"] -->|event| Inngest
     Inngest --> Plan["Plan: sort the nodes the trigger leads to"]
-    Plan --> Node["Run one node as one step"]
-    Node -->|next live node| Node
+    Plan --> Node["Run every node that is ready, each as its own step"]
+    Node -->|nodes that are now ready| Node
     Node --> DB[("PostgreSQL: run history")]
     Node -->|status| Canvas["Canvas in the browser"]
 ```
@@ -41,12 +47,15 @@ flowchart LR
    request returns right away and the work happens in the background.
 2. [`graph.ts`](src/features/executions/engine/graph.ts) takes the nodes that
    the trigger leads to and sorts them topologically (Kahn's algorithm).
-3. [`run-plan.ts`](src/features/executions/engine/run-plan.ts) walks through
-   them. A node runs when at least one connection into it is live, which is what
-   makes branches, and paths that join again, work.
+3. [`run-plan.ts`](src/features/executions/engine/run-plan.ts) starts each node as
+   soon as the nodes before it have finished, so independent branches run at the
+   same time. A node runs when at least one connection into it is live, which is
+   what makes branches, and paths that join again, work.
 4. Each node is its own Inngest step. In production a failed step is retried up
    to three times, and the nodes before it don't run again. Errors that a retry
    can't fix, such as a 404 or a missing setting, fail at once.
+5. When a node still fails, the run continues on its error output if it has one.
+   Otherwise the other branches finish first, and then the run is marked as failed.
 
 A cron function checks every 15 minutes which
 [schedules](src/features/triggers/lib/schedule.ts) are due in their own time
@@ -67,6 +76,9 @@ testable, and lets the demo on the landing page run on the real engine.
 - **HTTP requests** can't reach private network addresses (SSRF). The check
   runs when the socket opens, so redirects and DNS tricks don't get around it.
   Responses are limited to 1 MB and 30 seconds.
+- **Code nodes** run in QuickJS, a separate JavaScript engine compiled to
+  WebAssembly, inside a worker thread. The code can't reach the network, files or
+  environment variables, and is stopped after one second or 32 MB.
 - **Live statuses** go to a channel per workflow that only its owner can
   subscribe to.
 
@@ -115,6 +127,8 @@ src/app/                 Pages, and the tRPC, auth, Inngest and webhook routes
 src/features/
   executions/engine/     Graph sorting, branching, templates, conditions
   executions/components/ One folder per action node, and the run history
+  insights/              Run statistics
+  templates/             Ready-made workflows
   triggers/              Trigger nodes
   editor/                Canvas
   workflows/             Workflow list, saving and validation

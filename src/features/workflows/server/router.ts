@@ -12,8 +12,11 @@ import {
 } from "@/lib/webhooks/webhook-token";
 import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 import { workflowGraphSchema } from "../graph-schema";
+import { libraryProcedures } from "./library-procedures";
+import { saveWorkflow } from "./save-workflow";
 
 export const workflowsRouter = createTRPCRouter({
+  ...libraryProcedures,
   execute: protectedProcedure
     .input(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
@@ -70,40 +73,9 @@ export const workflowsRouter = createTRPCRouter({
     }),
   update: protectedProcedure
     .input(workflowGraphSchema.safeExtend({ id: z.string() }))
-    .mutation(async ({ ctx, input }) => {
-      const { id, nodes, edges } = input;
-      const workflow = await prisma.workflow.findUniqueOrThrow({
-        where: { id, userId: ctx.auth.user.id },
-      });
-      await prisma.$transaction([
-        // Deleting the nodes also deletes their connections.
-        prisma.node.deleteMany({ where: { workflowId: id } }),
-        prisma.node.createMany({
-          data: nodes.map((node) => ({
-            id: node.id,
-            workflowId: id,
-            name: node.type,
-            type: node.type,
-            position: node.position,
-            data: node.data ?? {},
-          })),
-        }),
-        prisma.connection.createMany({
-          data: edges.map((edge) => ({
-            workflowId: id,
-            fromNodeId: edge.source,
-            toNodeId: edge.target,
-            fromOutput: edge.sourceHandle || "main",
-            toInput: edge.targetHandle || "main",
-          })),
-        }),
-        prisma.workflow.update({
-          where: { id },
-          data: { updatedAt: new Date() },
-        }),
-      ]);
-      return workflow;
-    }),
+    .mutation(({ ctx, input: { id, ...graph } }) =>
+      saveWorkflow({ id, userId: ctx.auth.user.id }, graph),
+    ),
 
   updateName: protectedProcedure
     .input(z.object({ id: z.string(), name: z.string().min(1) }))
@@ -132,6 +104,15 @@ export const workflowsRouter = createTRPCRouter({
       }
 
       return updated;
+    }),
+  setActive: protectedProcedure
+    .input(z.object({ id: z.string(), isActive: z.boolean() }))
+    .mutation(({ ctx, input }) => {
+      return prisma.workflow.update({
+        where: { id: input.id, userId: ctx.auth.user.id },
+        data: { isActive: input.isActive },
+        select: { id: true, name: true, isActive: true },
+      });
     }),
   getOne: protectedProcedure
     .input(z.object({ id: z.string() }))
@@ -168,6 +149,7 @@ export const workflowsRouter = createTRPCRouter({
       return {
         id: workflow.id,
         name: workflow.name,
+        isActive: workflow.isActive,
         nodes,
         edges,
       };

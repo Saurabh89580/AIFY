@@ -1,5 +1,4 @@
 "use client";
-import { SaveIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -9,30 +8,15 @@ import {
   BreadcrumbList,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { WorkflowMenu } from "@/features/workflows/components/workflow-menu";
 import {
   useSuspenseWorkflow,
   useUpdateWorkflowName,
 } from "@/features/workflows/hooks/use-workflows";
-import { useSaveEditor } from "../hooks/use-save-editor";
-
-export const EditorSaveButton = ({ workflowId }: { workflowId: string }) => {
-  const { save, isSaving } = useSaveEditor(workflowId);
-
-  return (
-    <Button
-      size="sm"
-      className="ml-auto"
-      // A failed save is reported by the mutation.
-      onClick={() => save().catch(() => {})}
-      disabled={isSaving}
-    >
-      <SaveIcon className="size-4" /> {isSaving ? "Saving..." : "Save"}
-    </Button>
-  );
-};
+import { ActiveSwitch } from "./active-switch";
+import { EditorSaveButton } from "./save-button";
 
 export const EditorNameInput = ({ workflowId }: { workflowId: string }) => {
   const { data: workflow } = useSuspenseWorkflow(workflowId);
@@ -127,7 +111,11 @@ export const EditorHeader = ({ workflowId }: { workflowId: string }) => {
       <SidebarTrigger />
       <div className="flex flex-row justify-between items-center gap-x-4 w-full">
         <EditorBreadcrumbs workflowId={workflowId} />
-        <EditorSaveButton workflowId={workflowId} />
+        <div className="flex shrink-0 items-center gap-3">
+          <ActiveSwitch workflowId={workflowId} />
+          <EditorSaveButton workflowId={workflowId} />
+          <WorkflowMenu workflowId={workflowId} />
+        </div>
       </div>
     </header>
   );

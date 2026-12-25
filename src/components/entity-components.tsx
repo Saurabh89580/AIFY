@@ -37,6 +37,8 @@ type EntityHeaderProps = {
   newButtonLabel?: string;
   disabled?: boolean;
   isCreating?: boolean;
+  /** Shown before the button that creates an item. */
+  actions?: React.ReactNode;
 } & (
   | { onNew: () => void; newButtonHref?: never }
   | { newButtonHref: string; onNew?: never }
@@ -51,9 +53,10 @@ export const EntityHeader = ({
   disabled,
   isCreating,
   newButtonHref,
+  actions,
 }: EntityHeaderProps) => {
   return (
-    <div className="flex flex-row items-center justify-between gap-x-4">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div className="flex flex-col ">
         <h1 className="text-lg md:text-xl font-semibold">{title}</h1>
         {description && (
@@ -62,20 +65,23 @@ export const EntityHeader = ({
           </p>
         )}
       </div>
-      {onNew && !newButtonHref && (
-        <Button disabled={isCreating || disabled} size="sm" onClick={onNew}>
-          <PlusIcon className="size-4" />
-          {newButtonLabel}
-        </Button>
-      )}
-      {newButtonHref && !onNew && (
-        <Button size="sm" asChild>
-          <Link href={newButtonHref} prefetch>
+      <div className="flex shrink-0 items-center gap-2">
+        {actions}
+        {onNew && !newButtonHref && (
+          <Button disabled={isCreating || disabled} size="sm" onClick={onNew}>
             <PlusIcon className="size-4" />
             {newButtonLabel}
-          </Link>
-        </Button>
-      )}
+          </Button>
+        )}
+        {newButtonHref && !onNew && (
+          <Button size="sm" asChild>
+            <Link href={newButtonHref} prefetch>
+              <PlusIcon className="size-4" />
+              {newButtonLabel}
+            </Link>
+          </Button>
+        )}
+      </div>
     </div>
   );
 };
@@ -268,6 +274,8 @@ interface EntityItemProps {
   subtitle?: React.ReactNode;
   image?: React.ReactNode;
   action?: React.ReactNode;
+  /** Menu items shown above "Delete". */
+  menuItems?: React.ReactNode;
   onRemove?: () => void | Promise<void>;
   isRemoving?: boolean;
   className?: string;
@@ -279,6 +287,7 @@ export const EntityItem = ({
   subtitle,
   image,
   action,
+  menuItems,
   onRemove,
   isRemoving,
   className,
@@ -323,6 +332,7 @@ export const EntityItem = ({
                     <Button
                       size="icon"
                       variant="ghost"
+                      aria-label={`Actions for ${title}`}
                       onClick={(e) => e.stopPropagation()}
                     >
                       <MoreVerticalIcon className="size-4" />
@@ -332,6 +342,7 @@ export const EntityItem = ({
                     align="end"
                     onClick={(e) => e.stopPropagation()}
                   >
+                    {menuItems}
                     <DropdownMenuItem onClick={handleRemove}>
                       <TrashIcon className="size-4" />
                       Delete

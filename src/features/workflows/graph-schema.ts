@@ -44,3 +44,5 @@ export const workflowGraphSchema = z
       ctx.addIssue({ code: "custom", path: ["edges"], message: error.message });
     }
   });
+
+export type WorkflowGraph = z.infer<typeof workflowGraphSchema>;

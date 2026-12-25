@@ -1,7 +1,9 @@
 "use client";
 
-import { format, formatDistanceToNow } from "date-fns";
+import { RotateCwIcon } from "lucide-react";
 import Link from "next/link";
+import { RelativeTime } from "@/components/relative-time";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -9,13 +11,17 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { useSuspenseExecution } from "../hooks/use-executions";
+import {
+  useRetryExecution,
+  useSuspenseExecution,
+} from "../hooks/use-executions";
 import { formatDuration } from "../lib/format-duration";
 import { ExecutionStatusIcon, formatStatus } from "./execution-status";
 import { NodeRunList } from "./node-run-list";
 
 export const ExecutionView = ({ executionId }: { executionId: string }) => {
   const { data: execution } = useSuspenseExecution(executionId);
+  const retry = useRetryExecution();
   const { workflow, startedAt, finishedAt, nodeRuns } = execution;
   // A failed node shows its own error in the list.
   const showError =
@@ -37,15 +43,23 @@ export const ExecutionView = ({ executionId }: { executionId: string }) => {
                 {workflow.name}
               </Link>
               {" · started "}
-              <time
-                dateTime={startedAt.toISOString()}
-                title={format(startedAt, "PPpp")}
-              >
-                {formatDistanceToNow(startedAt, { addSuffix: true })}
-              </time>
+              <RelativeTime date={startedAt} />
               {finishedAt && ` · took ${formatDuration(startedAt, finishedAt)}`}
             </CardDescription>
           </div>
+          {execution.status === "FAILED" && execution.triggerType && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="ml-auto"
+              title="Keeps the results of the nodes that succeeded"
+              disabled={retry.isPending}
+              onClick={() => retry.mutate({ id: executionId })}
+            >
+              <RotateCwIcon className="size-4" />
+              Retry from the failed node
+            </Button>
+          )}
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
